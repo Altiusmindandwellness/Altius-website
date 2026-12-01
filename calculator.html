@@ -109,6 +109,14 @@
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
+    // Owner opt-out: visit any page with ?notrack=1 to stop counting this browser's visits
+    // (?notrack=0 turns counting back on). Saved per browser and device.
+    try {
+      var nt = new URLSearchParams(location.search).get('notrack');
+      if (nt === '1') localStorage.setItem('altius-notrack', '1');
+      if (nt === '0') localStorage.removeItem('altius-notrack');
+      if (localStorage.getItem('altius-notrack') === '1') window['ga-disable-G-MFXFW4P702'] = true;
+    } catch (e) {}
     gtag('js', new Date());
 
     gtag('config', 'G-MFXFW4P702');
