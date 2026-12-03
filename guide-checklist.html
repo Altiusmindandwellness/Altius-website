@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Health Plan Checklist | Altius Mind & Wellness Solutions</title>
+  <!-- The guide itself: reached after the form on guide.html, so keep it out of Google search -->
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --text: #3f4a49; --slate: #495a58; --accent: #b45e3c; --accent-soft: #d4967d;
+      --linen: #f4f0e8; --line: #e6e2da; --muted: #6b7675; --green: #2e3f3b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Petrona", Georgia, serif; color: var(--text); background: #e9e5dc; font-size: 16px; line-height: 1.65; }
+    h1, h2, h3 { font-weight: 300; line-height: 1.2; margin: 0; }
+    a { color: var(--accent); }
+
+    /* toolbar (screen only) */
+    .toolbar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: center; gap: 12px; padding: 12px; background: var(--green); }
+    .toolbar button, .toolbar a { font: inherit; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: 10px 24px; cursor: pointer; text-decoration: none; }
+    .toolbar button { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+    .toolbar a { color: #fff; border: 1px solid rgba(255,255,255,.6); }
+
+    /* each page is one sheet of Letter paper */
+    .page { width: 8.5in; min-height: 11in; margin: 28px auto; background: #fff; padding: .45in .75in .6in; position: relative; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+    .page-foot { position: absolute; left: .75in; right: .75in; bottom: .35in; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
+
+    /* cover */
+    .cover { background: var(--linen); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 1.1in; text-align: center; }
+    .cover img { width: 120px; margin-bottom: 26px; }
+    .cover .brand { letter-spacing: .25em; text-transform: uppercase; font-size: 13px; color: var(--green); }
+    .cover h1 { font-size: 58px; color: var(--green); margin: 18px 0 14px; max-width: 6in; }
+    .cover .rule { width: 80px; height: 3px; background: var(--accent-soft); margin: 6px auto 22px; border-radius: 3px; }
+    .cover .sub { font-size: 20px; max-width: 5in; margin: 0 auto; }
+    .cover .contact { position: absolute; bottom: .8in; left: 0; right: 0; font-size: 14px; color: var(--muted); }
+
+    .toc { margin-top: 34px; width: 5.4in; background: #fff; border-radius: 14px; padding: 20px 28px 18px; text-align: left; }
+    .toc-title { text-align: center; letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: var(--accent); margin: 0 0 10px; }
+    .toc ol { columns: 2; column-gap: 28px; margin: 0; padding-left: 1.6em; font-size: 15px; }
+    .toc li { margin-bottom: 4px; break-inside: avoid; }
+    .toc li::marker { color: var(--accent); font-weight: 600; }
+    .toc-extra { text-align: center; font-size: 14px; font-style: italic; color: var(--muted); margin: 10px 0 0; border-top: 1px solid var(--line); padding-top: 10px; }
+    .kicker { color: var(--accent); letter-spacing: .18em; text-transform: uppercase; font-size: 12px; margin: 0 0 6px; }
+    .page > h2 { font-size: 34px; color: var(--green); margin-bottom: 14px; }
+    .intro { font-size: 17px; margin: 0 0 18px; }
+
+    /* checklist items */
+    .item { display: grid; grid-template-columns: 34px 1fr; gap: 0 14px; padding: 14px 0; border-top: 1px solid var(--line); break-inside: avoid; }
+    .box { width: 22px; height: 22px; border: 2px solid var(--accent); border-radius: 5px; margin-top: 5px; }
+    .page > .item:first-child { border-top: 0; padding-top: 0; }   /* pages that start straight with an item */
+    .item h3 { font-size: 21px; font-weight: 400; color: var(--green); margin-bottom: 4px; }
+    .item h3 span { color: var(--accent); font-weight: 600; margin-right: 6px; }
+    .item p { margin: 0 0 6px; }
+    .item .ask { font-style: italic; color: var(--muted); font-size: 15px; }
+    .opts { margin: 0 0 4px; padding-left: 1.2em; }
+    .opts li { margin-bottom: 3px; }
+    .opts li::marker { color: var(--accent-soft); }
+    .tip { background: var(--linen); border-left: 3px solid var(--accent-soft); padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: 15px; margin-top: 6px; }
+
+    /* worksheet */
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+    th, td { border: 1px solid var(--line); padding: 0 10px; height: 40px; text-align: left; vertical-align: middle; }
+    thead th { background: var(--slate); color: #fff; font-weight: 400; height: 44px; }
+    tbody th { font-weight: 400; width: 34%; background: var(--linen); }
+    tbody tr.total th, tbody tr.total td { border-top: 2px solid var(--accent-soft); }
+    tbody tr.total th { font-weight: 600; color: var(--green); }
+    .math { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+
+    .cta { margin-top: 26px; background: var(--green); color: #fff; border-radius: 14px; padding: 22px 26px; display: flex; align-items: center; gap: 22px; }
+    .cta h3 { font-size: 24px; margin-bottom: 4px; }
+    .cta p { margin: 0; font-size: 15px; }
+    .cta a { color: #fff; }
+    .cta .phone { margin-left: auto; text-align: center; white-space: nowrap; font-size: 22px; }
+    .cta .phone small { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+    .fine { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 16px; }
+
+    @media (max-width: 8.8in) {   /* phones: let the sheets shrink */
+      .page { width: auto; min-height: 0; margin: 12px; padding: 28px 22px 60px; }
+      .page-foot { left: 22px; right: 22px; }
+      .cover { min-height: 90vh; }
+      .cover h1 { font-size: 40px; }
+      .toc { width: 100%; } .toc ol { columns: 1; }
+      .cta { flex-direction: column; align-items: flex-start; }
+      .cta .phone { margin-left: 0; }
+      table { font-size: 12px; } th, td { padding: 0 6px; }
+    }
+    @page { size: letter; margin: 0; }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none; }
+      .page { margin: 0; box-shadow: none; height: 11in; overflow: hidden; page-break-after: always; }
+      .page:last-child { page-break-after: auto; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <button type="button" onclick="window.print()">Save as PDF / Print</button>
+    <a href="index.html">Visit our website</a>
+  </div>
+
+  <!-- ===== PAGE 1: COVER ===== -->
+  <section class="page cover">
+    <img src="images/logo-circle.png" alt="Altius Mind and Wellness Solutions logo">
+    <p class="brand">Altius Mind &amp; Wellness Solutions</p>
+    <h1>The Health Plan Checklist</h1>
+    <div class="rule"></div>
+    <p class="sub">Ten things to check before you pick a health insurance plan, plus a worksheet to compare up to three plans side by side.</p>
+    <div class="toc">
+      <p class="toc-title">Inside this guide</p>
+      <ol>
+        <li>Your real yearly cost</li><li>The deductible</li><li>Copays and coinsurance</li><li>The out-of-pocket maximum</li><li>Your doctors and hospitals</li>
+        <li>Your prescriptions</li><li>Pre-existing conditions</li><li>Savings you may qualify for</li><li>Your deadlines</li><li>Options outside Open Enrollment</li>
+      </ol>
+      <p class="toc-extra">Plus: a worksheet to compare up to three plans</p>
+    </div>
+    <p class="contact">altiusmindandwellness.com &nbsp;·&nbsp; 954-408-7710</p>
+  </section>
+
+  <!-- ===== PAGE 2: ITEMS 1–4 ===== -->
+  <section class="page">
+    <p class="kicker">The checklist</p>
+    <h2>Before you pick a plan</h2>
+    <p class="intro">The cheapest monthly price isn’t always the cheapest plan. Check each of these, and tick the box when you’re done.</p>
+
+    <div class="item"><div class="box"></div><div>
+      <h3><span>1</span>Your real yearly cost</h3>
+      <p>Add up 12 months of premiums <strong>plus</strong> what you expect to pay when you use care. A low premium with a high deductible can cost more if you see the doctor often.</p>
+      <p class="ask">Ask: “If I have a typical year for me, what will I pay in total?”</p>
+    </div></div>
+
+    <div class="item"><div class="box"></div><div>
+      <h3><span>2</span>The deductible</h3>
+      <p>The amount you pay for covered care before the plan starts paying its share for most services. Check whether it’s per person or for the whole family, and which services are covered <em>before</em> you meet it.</p>
+    </div></div>
+
+    <div class="item"><div class="box"></div><div>
+      <h3><span>3</span>Copays and coinsurance</h3>
+      <p>A <strong>copay</strong> is a set fee, like $30 for a doctor visit. <strong>Coinsurance</strong> is a percentage, like 20% of a hospital bill. Look at the costs for the care you actually use: primary care, specialists, urgent care and the ER.</p>
+    </div></div>
+
+    <div class="item"><div class="box"></div><div>
+      <h3><span>4</span>The out-of-pocket maximum</h3>
+      <p>The most you’d pay for covered, in-network care in a plan year. After you reach it, the plan pays 100% of covered services for the rest of that year. This is your “worst-case” number.</p>
+      <p class="tip">Not every plan works the same way. Short-term and some private market plans may have different limits, so always check this line.</p>
+    </div></div>
+
+    <div class="page-foot"><span>The Health Plan Checklist</span><span>Altius Mind &amp; Wellness Solutions · 954-408-7710</span></div>
+  </section>
+
+  <!-- ===== PAGE 3: ITEMS 5–8 ===== -->
+  <section class="page">
+    <div class="item"><div class="box"></div><div>
+      <h3><span>5</span>Your doctors and hospitals</h3>
+      <p>Make sure the doctors, specialists and hospitals you want are <strong>in network</strong>. Know the plan type: HMO plans usually need referrals and in-network care, while PPO plans usually let you see out-of-network providers for a higher cost.</p>
+    </div></div>
+
+    <div class="item"><div class="box"></div><div>
+      <h3><span>6</span>Your prescriptions</h3>
+      <p>Look up each medication on the plan’s drug list (called a <strong>formulary</strong>). Check which tier it’s in and what you’ll pay, and whether it needs prior approval.</p>
+    </div></div>
+
+    <div class="item"><div class="box"></div><div>
+      <h3><span>7</span>Pre-existing conditions</h3>
+      <p>Marketplace (ACA) plans can’t turn you down or charge you more because of a health condition. Other plan types may work differently. Coverage for some pre-existing conditions may be limited, so ask before you enroll.</p>
+    </div></div>
+
+    <div class="item"><div class="box"></div><div>
+      <h3><span>8</span>Savings you may qualify for</h3>
+      <p>Depending on your household income, you may qualify for a tax credit that lowers your Marketplace premium. Some high-deductible plans also let you open a Health Savings Account (HSA) to set money aside for care, tax-free.</p>
+    </div></div>
+
+    <div class="page-foot"><span>The Health Plan Checklist</span><span>Altius Mind &amp; Wellness Solutions · 954-408-7710</span></div>
+  </section>
+
+  <!-- ===== PAGE 4: ITEMS 9–10 + CALL US ===== -->
+  <section class="page">
+    <div class="item"><div class="box"></div><div>
+      <h3><span>9</span>Your deadlines</h3>
+      <p>Most people can only sign up for or switch Marketplace plans during <strong>Open Enrollment</strong> each fall. A <strong>qualifying life event (QLE)</strong>, like moving, losing other coverage, getting married or having a baby, can open a <strong>Special Enrollment Period</strong>, usually for 60 days. Don’t let it pass.</p>
+    </div></div>
+
+    <div class="item"><div class="box"></div><div>
+      <h3><span>10</span>Options outside Open Enrollment</h3>
+      <p>Missed Open Enrollment and don’t have a QLE? You may still have options:</p>
+      <ul class="opts">
+        <li><strong>Private risk-based plans:</strong> available on the private market, and you can apply any time of year. Some can pair a competitive premium with a lower out-of-pocket maximum. These plans underwrite at the time of application. After a medical background check, once approved, you will be eligible for coverage. Coverage for some pre-existing conditions may be limited.</li>
+        <li><strong>Short-term health insurance:</strong> temporary coverage to bridge a gap. It isn’t Marketplace coverage, and coverage for some pre-existing conditions may be limited.</li>
+        <li><strong>Medicaid and CHIP:</strong> if your income qualifies, you can apply any time.</li>
+        <li><strong>Dental and vision:</strong> stand-alone plans can usually be bought any time.</li>
+      </ul>
+    </div></div>
+
+    <div class="cta">
+      <div>
+        <h3>Want us to check it for you?</h3>
+        <p>We’ll compare plans with you and walk through every item on this list, free. Or get a quote any time at <a href="quote.html">altiusmindandwellness.com</a>.</p>
+      </div>
+      <div class="phone"><small>Call or text</small><a href="tel:+19544087710">954-408-7710</a></div>
+    </div>
+
+    <div class="page-foot"><span>The Health Plan Checklist</span><span>Altius Mind &amp; Wellness Solutions · 954-408-7710</span></div>
+  </section>
+
+  <!-- ===== PAGE 5: WORKSHEET ===== -->
+  <section class="page">
+    <p class="kicker">Worksheet</p>
+    <h2>Compare up to three plans</h2>
+    <p class="intro">Fill in one column per plan. The total at the bottom is the number to compare.</p>
+
+    <table>
+      <thead><tr><th></th><th>Plan A</th><th>Plan B</th><th>Plan C</th></tr></thead>
+      <tbody>
+        <tr><th>Plan name / company</th><td></td><td></td><td></td></tr>
+        <tr><th>Plan type (HMO, PPO, other)</th><td></td><td></td><td></td></tr>
+        <tr><th>Monthly premium</th><td></td><td></td><td></td></tr>
+        <tr><th>Deductible</th><td></td><td></td><td></td></tr>
+        <tr><th>Out-of-pocket maximum</th><td></td><td></td><td></td></tr>
+        <tr><th>Primary care visit</th><td></td><td></td><td></td></tr>
+        <tr><th>Specialist visit</th><td></td><td></td><td></td></tr>
+        <tr><th>Urgent care / ER</th><td></td><td></td><td></td></tr>
+        <tr><th>My prescriptions</th><td></td><td></td><td></td></tr>
+        <tr><th>My doctors in network? (Y/N)</th><td></td><td></td><td></td></tr>
+        <tr><th>Yearly premiums (monthly × 12)</th><td></td><td></td><td></td></tr>
+        <tr><th>Expected costs when I use care</th><td></td><td></td><td></td></tr>
+        <tr class="total"><th>Estimated total for the year</th><td></td><td></td><td></td></tr>
+        <tr><th>Worst case (yearly premiums + out-of-pocket max)</th><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <p class="math">Estimated total = yearly premiums + expected costs when you use care.</p>
+
+    <p class="fine">This guide is general information to help you compare plans. It is not legal, tax or medical advice. Benefits, costs, networks and rules vary by plan, carrier and state; always check the plan’s Summary of Benefits and Coverage before you enroll.</p>
+
+    <div class="page-foot"><span>The Health Plan Checklist</span><span>Altius Mind &amp; Wellness Solutions · 954-408-7710</span></div>
+  </section>
+
+</body>
+</html>
