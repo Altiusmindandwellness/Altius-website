@@ -1179,7 +1179,7 @@ button, input, select, textarea { font-family: inherit; }
 #guide-form, .guide-done { padding: 26px 30px 30px; }
 .guide-form-title { font-size: var(--fs-title); color: var(--logo-green); margin: 0 0 14px; line-height: 1.3; }
 #guide-form > label { display: block; font-size: var(--fs-label); margin: 12px 0 6px; }
-#guide-form input[type="text"]:not(.honeypot), #guide-form input[type="tel"] {
+#guide-form input[type="text"]:not(.honeypot), #guide-form input[type="tel"], #guide-form input[type="email"] {
   width: 100%; font: inherit; font-size: var(--fs-field); color: var(--text);
   padding: 13px 15px; border: 1px solid #c9c4ba; border-radius: 10px; background: var(--white);
 }

@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,300;0,400;0,600;1,400&family=Cinzel:wght@400&family=Josefin+Sans:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=202612031500">
+  <link rel="stylesheet" href="styles.css?v=202612051100">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MFXFW4P702"></script>
   <script>
@@ -132,6 +132,8 @@
             <input id="g-first_name" name="first_name" type="text" autocomplete="given-name" required>
             <label for="g-phone">Mobile phone number</label>
             <input id="g-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(555) 555-5555" required>
+            <label for="g-email">Email address</label>
+            <input id="g-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
             <label class="guide-consent">
               <input type="checkbox" name="consent" value="yes" required>
               <span>I agree that Altius Mind and Wellness Solutions may call and text me at this number about health insurance options, including by automated means. Consent is not required to buy anything. Message and data rates may apply; message frequency varies. Reply STOP to opt out. See our <a href="privacy.html">Privacy Policy</a>.</span>
@@ -143,8 +145,8 @@
 
           <div class="guide-done" id="guide-done" hidden>
             <p class="guide-form-title">Your guide is ready, <span id="guide-name"></span>!</p>
-            <p>Open it now, then use <strong>Save as PDF</strong> at the top of the guide to keep a copy.</p>
-            <a class="button" href="guide-checklist.html" target="_blank" rel="noopener">Open my guide</a>
+            <p id="guide-sent">We’ve also emailed a copy to <strong id="guide-email"></strong>. If you don’t see it in a few minutes, check your spam or promotions folder.</p>
+            <a class="button" href="Altius-Health-Plan-Checklist.pdf" target="_blank" rel="noopener">Download my guide (PDF)</a>
             <p class="guide-private">Have questions? Call or text us at <a href="tel:+19544087710">954-408-7710</a>.</p>
           </div>
         </div>
@@ -179,6 +181,6 @@
   </footer>
 
   <script src="script.js?v=202611092300"></script>
-  <script src="guide.js?v=202612031200"></script>
+  <script src="guide.js?v=202612051100"></script>
 </body>
 </html>
