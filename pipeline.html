@@ -80,7 +80,8 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .dials{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin:0 0 8px}
 .dials b{min-width:1.6em;text-align:center;font-size:18px;font-weight:600;color:var(--green);font-variant-numeric:tabular-nums}
 .dials .ic{width:32px;height:32px;font-size:18px}
-.reach .dials{margin:0 0 0 auto}
+.reach .dials{margin:0}
+#dDial{margin-left:auto}
 .crow .ic{margin-left:auto}
 .ic{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:16px;line-height:1;color:var(--green)}
 .ic+.ic{margin-left:0}
@@ -98,6 +99,8 @@ dialog::backdrop{background:rgba(20,28,26,.45)}
 .grid input,.grid select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px;font-size:16px;color:var(--ink)}
 textarea{width:100%;min-height:90px;resize:vertical}
 .reach{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;font-size:16px}
+.added{font-size:15px;color:var(--muted);margin:0 0 14px}
+.added b{color:var(--green);font-weight:600}
 .reach b{font-weight:600;color:var(--green);white-space:nowrap}
 .consent{font-size:14px;color:var(--muted);background:var(--chip);border-radius:10px;padding:10px 12px;margin:14px 0}
 .log{list-style:none;padding:0;margin:8px 0 0}
@@ -187,6 +190,7 @@ const parseDay=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,
 const dayDiff=s=>Math.round((parseDay(s)-parseDay(today()))/864e5);
 const fmtDay=s=>parseDay(s).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
 const fmtTime=iso=>new Date(iso).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const fmtLong=iso=>{const d=new Date(iso);return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})+" at "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
 const since=iso=>{const d=Math.floor((Date.now()-new Date(iso))/864e5);return d<1?"today":d===1?"1 day":d+" days"};
 const fmtPhone=v=>{const d=String(v||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(v||"")};
 
@@ -283,6 +287,7 @@ function openLead(l,isNew){
   $("#dform").innerHTML=`<div class="dh"><div><h3>${esc(name)}</h3><p>${esc(SRC[l.source]||"")}${l.created?" · came in "+esc(fmtTime(l.created)):""}</p></div><button class="ic x" type="button" id="close" aria-label="Close">×</button></div>
   <div class="db">
     ${l.phone?`<div class="reach">Call or text <b>${esc(fmtPhone(l.phone))}</b><button class="pill ghost" type="button" id="copyPh" style="min-height:36px;padding:5px 14px">Copy number</button><span id="dDial">${dialCtl(l)}</span></div>`:`<div class="reach"><span id="dDial">${dialCtl(l)}</span></div>`}
+    ${l.created&&!isNew?`<p class="added">Added to pipeline: <b>${esc(fmtLong(l.created))}</b>${l.lastDial?`<br>Last dialed: <b>${esc(fmtLong(l.lastDial))}</b>`:""}</p>`:""}
     <div class="grid">
       <label>Stage<select id="f-stage">${STAGES.map(([k,n])=>`<option value="${k}" ${k===l.stage?"selected":""}>${n}</option>`).join("")}</select></label>
       <label>Next follow-up<input id="f-followUp" type="date" value="${esc(l.followUp||"")}"></label>
