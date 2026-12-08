@@ -137,7 +137,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 <header class="top">
   <div class="toprow">
     <svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="none" stroke="#f4f0e8" stroke-width="4" stroke-dasharray="100 20" transform="rotate(-60 22 22)"/><path d="M9 30 L18 20 L23 25 L28 18 L36 30 Z" fill="#c9d8d2"/></svg>
-    <h1>Lead pipeline<small>Website leads, Vanilla Soft and referrals, from new to issued</small></h1>
+    <h1>Lead pipeline<small>Website, Benepath, Vanilla Soft and referral leads, from new to issued</small></h1>
     <div class="acts">
       <button class="pill ghost" id="checkBtn" type="button">Check Gmail now</button>
       <button class="pill ghost" id="outBtn" type="button">Sign out</button>
@@ -154,6 +154,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
       <button type="button" data-src="all" aria-pressed="true">All</button>
       <button type="button" data-src="quote" aria-pressed="false">Quote form</button>
       <button type="button" data-src="guide" aria-pressed="false">Free guide</button>
+      <button type="button" data-src="benepath" aria-pressed="false">Benepath</button>
       <button type="button" data-src="vanilla" aria-pressed="false">Vanilla Soft</button>
       <button type="button" data-src="referral" aria-pressed="false">Referral</button>
     </div>
@@ -170,7 +171,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 <script>
 {
 const STAGES=[["new","New","#d4967d"],["contacted","Contacted","#c9a65a"],["quoted","Quoted","#6f9a8d"],["applied","Application","#495a58"],["won","Issued","#2e3f3b"],["lost","Not now","#9aa3a1"]];
-const SRC={quote:"Quote form",guide:"Free guide",vanilla:"Vanilla Soft",referral:"Referral"};
+const SRC={quote:"Quote form",guide:"Free guide",benepath:"Benepath",vanilla:"Vanilla Soft",referral:"Referral"};
 const LABELS=["Quote type","First name","Last name","Phone","Age","Email","ZIP code","Number of employees","Estimated annual income","Household size","Ages applying","Came from","Guide","Found the guide on","Agreed to calls and texts"];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -280,7 +281,7 @@ function openLead(l,isNew){
       ${field("income","Household income",l.income)}${field("household","Household size",l.household)}
       ${field("carrier","Carrier / plan",l.carrier)}${field("premium","Monthly premium",l.premium)}
     </div>
-    ${l.consent?`<p class="consent">Consent: ${esc(l.consent)}</p>`:""}
+    ${l.consent?`<p class="consent">Consent: ${esc(l.consent).replace(/https:\/\/[^\s<"]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">listen to the recording</a>`)}</p>`:""}
     <h4>Notes</h4>
     <textarea id="f-note" placeholder="Left voicemail, wants a PPO, call after 5pm…"></textarea>
     <div class="row"><button class="pill" type="button" id="saveLead">${isNew?"Add lead":"Save"}</button>${isNew?"":`<button class="del" type="button" id="delLead">Delete lead</button>`}</div>
