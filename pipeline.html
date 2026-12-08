@@ -93,7 +93,8 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .dials{flex-wrap:wrap}
 .dials .today-n{white-space:nowrap;font-size:13px;border-radius:999px;padding:2px 8px;background:var(--chip)}
 .dials .today-n.met{background:light-dark(#dcefe2,#264a35);color:light-dark(#2d6b42,#9fd8b0)}
-/* Follow-up: once today's calls are done, the border stops running */
+/* Call today and Follow-up: once today's calls are done, the border stops running */
+.chip.today.done{animation:none;background:linear-gradient(var(--accent),var(--accent)) padding-box,#000 border-box}
 .chip.today.fu.done{animation:none;background:linear-gradient(var(--fu),var(--fu)) padding-box,#000 border-box}
 .dials b{min-width:1.6em;text-align:center;font-size:18px;font-weight:600;color:var(--green);font-variant-numeric:tabular-nums}
 .dials .ic{width:32px;height:32px;font-size:18px}
@@ -275,7 +276,7 @@ function dial(l,d){
 }
 function card(l,i){
   const t=today(),d=l.followUp?dayDiff(l.followUp):null;
-  const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?(l.stage==="new"?`<span class="chip due today">Call today</span>`:`<span class="chip due today fu ${dialsToday(l)>=DAILY_DIALS?"done":""}">Follow-up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
+  const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?(l.stage==="new"?`<span class="chip due today ${dialsToday(l)>=DAILY_DIALS?"done":""}">Call today</span>`:`<span class="chip due today fu ${dialsToday(l)>=DAILY_DIALS?"done":""}">Follow-up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
   const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   const si=STAGES.findIndex(s=>s[0]===l.stage);
   const ap=l.stage==="appt"?(l.appt?`<div class="appt">${apptToday(l)?"Today":"Appointment"} · ${esc(apptToday(l)?new Date(l.appt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):fmtAppt(l.appt))}</div>`:`<div class="appt none">No appointment time yet</div>`):"";
