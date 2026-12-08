@@ -190,6 +190,9 @@ const parseDay=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,
 const dayDiff=s=>Math.round((parseDay(s)-parseDay(today()))/864e5);
 const fmtDay=s=>parseDay(s).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
 const fmtTime=iso=>new Date(iso).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const ZIP3=[[5,5,"NY"],[6,9,"PR"],[10,27,"MA"],[28,29,"RI"],[30,38,"NH"],[39,49,"ME"],[50,54,"VT"],[55,55,"MA"],[56,59,"VT"],[60,69,"CT"],[70,89,"NJ"],[100,149,"NY"],[150,196,"PA"],[197,199,"DE"],[200,205,"DC"],[206,219,"MD"],[220,246,"VA"],[247,268,"WV"],[270,289,"NC"],[290,299,"SC"],[300,319,"GA"],[320,349,"FL"],[350,369,"AL"],[370,385,"TN"],[386,397,"MS"],[398,399,"GA"],[400,427,"KY"],[430,459,"OH"],[460,479,"IN"],[480,499,"MI"],[500,528,"IA"],[530,549,"WI"],[550,567,"MN"],[569,569,"DC"],[570,577,"SD"],[580,588,"ND"],[590,599,"MT"],[600,629,"IL"],[630,658,"MO"],[660,679,"KS"],[680,693,"NE"],[700,714,"LA"],[716,729,"AR"],[730,749,"OK"],[750,799,"TX"],[800,816,"CO"],[820,831,"WY"],[832,838,"ID"],[840,847,"UT"],[850,865,"AZ"],[870,884,"NM"],[885,885,"TX"],[889,898,"NV"],[900,961,"CA"],[967,968,"HI"],[970,979,"OR"],[980,994,"WA"],[995,999,"AK"]];
+// The state a ZIP code belongs to (by its first 3 digits), or "" if unknown
+const zipState=z=>{const m=String(z||"").match(/^\s*(\d{3})\d{2}/);if(!m)return"";const n=+m[1];const r=ZIP3.find(x=>n>=x[0]&&n<=x[1]);return r?r[2]:""};
 const fmtLong=iso=>{const d=new Date(iso);return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})+" at "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
 const since=iso=>{const d=Math.floor((Date.now()-new Date(iso))/864e5);return d<1?"today":d===1?"1 day":d+" days"};
 const fmtPhone=v=>{const d=String(v||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(v||"")};
@@ -244,7 +247,7 @@ function dial(l,d){
 function card(l,i){
   const t=today(),d=l.followUp?dayDiff(l.followUp):null;
   const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?`<span class="chip due today">Call today</span>`:d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
-  const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,l.zip].filter(Boolean).join(" · ");
+  const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   const si=STAGES.findIndex(s=>s[0]===l.stage);
   return `<article class="card" tabindex="0" draggable="true" data-id="${esc(l.id)}">
     <div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
@@ -262,7 +265,7 @@ function render(){
   const t=today(),qq=query.toLowerCase(),qd=qq.replace(/\D/g,"");
   const vis=leads.filter(l=>(src==="all"||l.source===src)
     &&(!dueOnly||(l.followUp&&l.followUp<=t&&!["won","lost"].includes(l.stage)))
-    &&(!qq||[l.first,l.last,l.email,l.zip].join(" ").toLowerCase().includes(qq)||(qd&&String(l.phone).replace(/\D/g,"").includes(qd))));
+    &&(!qq||[l.first,l.last,l.email,l.zip,l.state].join(" ").toLowerCase().includes(qq)||(qd&&String(l.phone).replace(/\D/g,"").includes(qd))));
   $("#board").innerHTML=STAGES.map(([k,name,c])=>{
     // New: newest lead on top. Other columns: soonest follow-up on top, then newest.
     const newest=(a,b)=>b.created<a.created?-1:1;
@@ -295,8 +298,9 @@ function openLead(l,isNew){
       ${field("phone","Phone",fmtPhone(l.phone),"tel")}${field("email","Email",l.email,"email")}
       <label>Source<select id="f-source">${Object.entries(SRC).map(([k,n])=>`<option value="${k}" ${k===l.source?"selected":""}>${n}</option>`).join("")}</select></label>
       ${field("quoteType","Quote type",l.quoteType)}
-      ${field("age","Age",l.age)}${field("zip","ZIP code",l.zip)}
-      ${field("income","Household income",l.income)}${field("household","Household size",l.household)}
+      ${field("zip","ZIP code",l.zip)}${field("state","State",l.state||zipState(l.zip))}
+      ${field("age","Age",l.age)}${field("household","Household size",l.household)}
+      ${field("income","Household income",l.income)}
       ${field("carrier","Carrier / plan",l.carrier)}${field("premium","Monthly premium",l.premium)}
     </div>
     ${l.consent?`<p class="consent">Consent: ${esc(l.consent).replace(/https:\/\/[^\s<"]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">listen to the recording</a>`)}</p>`:""}
@@ -307,11 +311,15 @@ function openLead(l,isNew){
   </div>`;
   const d=$("#dlg");d.showModal();
   $("#close").onclick=()=>d.close();
+  // fill State from the ZIP code as you type, unless you've typed a state yourself
+  $("#f-state").oninput=e=>{e.target.dataset.typed=1};
+  $("#f-zip").oninput=e=>{const st=$("#f-state");if(!st.dataset.typed){const g=zipState(e.target.value);if(g)st.value=g}};
   $("#dDial").onclick=e=>{const b=e.target.closest("[data-dial]");if(!b)return;dial(l,Number(b.dataset.dial));$("#dDial").innerHTML=dialCtl(l)};
   if($("#copyPh"))$("#copyPh").onclick=async()=>{try{await navigator.clipboard.writeText(String(l.phone));toast("Number copied")}catch(e){toast("Copy didn't work: select the number instead")}};
   $("#saveLead").onclick=()=>{
     const v=id=>$("#f-"+id).value.trim();
-    for(const k of ["first","last","email","quoteType","age","zip","income","household","carrier","premium","followUp","source"])l[k]=v(k);
+    for(const k of ["first","last","email","quoteType","age","zip","income","household","carrier","premium","followUp","source","state"])l[k]=v(k);
+    l.state=l.state.toUpperCase();
     l.phone=v("phone");
     const note=v("note");if(note)l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:note}];
     if(!l.first&&!l.phone){toast("Add at least a name or phone number");return}
