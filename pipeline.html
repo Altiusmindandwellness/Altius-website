@@ -60,6 +60,8 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .card:hover{border-color:var(--soft)}
 /* Issued: a green border on every card */
 .col[data-stage=won] .card{border:2px solid light-dark(#3a8a55,#7cc795)}
+/* Submitted: a yellow border on every card */
+.col[data-stage=applied] .card{border:2px solid light-dark(#d4a72c,#e8c35a)}
 .card .nm{font-size:18px;color:var(--green);line-height:1.2;margin-bottom:4px}
 .card .meta{font-size:14px;color:var(--muted);line-height:1.4}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
@@ -182,7 +184,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 
 <script>
 {
-const STAGES=[["new","New","#d4967d"],["contacted","Contacted","#c9a65a"],["quoted","Quoted","#6f9a8d"],["applied","Application","#495a58"],["won","Issued","#2e3f3b"],["lost","Not now","#9aa3a1"]];
+const STAGES=[["new","New","#d4967d"],["contacted","Contacted","#c9a65a"],["quoted","Quoted","#6f9a8d"],["applied","Submitted","#495a58"],["won","Issued","#2e3f3b"],["lost","Not now","#9aa3a1"]];
 const SRC={quote:"Quote form",guide:"Free guide",benepath:"Benepath",vanilla:"Vanilla Soft",referral:"Referral"};
 const LABELS=["Quote type","First name","Last name","Phone","Age","Email","ZIP code","Number of employees","Estimated annual income","Household size","Ages applying","Came from","Guide","Found the guide on","Agreed to calls and texts"];
 const $=s=>document.querySelector(s);
