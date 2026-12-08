@@ -255,7 +255,7 @@ function figs(){
 }
 
 // Dials: how many times you've called this lead. − and + change it by one.
-const dialCtl=l=>`<div class="dials"><span>Dials</span><button class="ic" type="button" data-dial="-1" aria-label="One less dial" ${+l.dials>0?"":"disabled"}>−</button><b aria-live="polite">${+l.dials||0}</b><button class="ic" type="button" data-dial="1" aria-label="One more dial">+</button>${isFollowUpToday(l)?`<span class="today-n ${dialsToday(l)>=DAILY_DIALS?"met":""}">Today ${dialsToday(l)}/${DAILY_DIALS}</span>`:""}</div>`;
+const dialCtl=l=>`<div class="dials"><span>Dials</span><button class="ic" type="button" data-dial="-1" aria-label="One less dial" ${+l.dials>0?"":"disabled"}>−</button><b aria-live="polite">${+l.dials||0}</b><button class="ic" type="button" data-dial="1" aria-label="One more dial">+</button>${dueToday(l)?`<span class="today-n ${dialsToday(l)>=DAILY_DIALS?"met":""}">Today ${dialsToday(l)}/${DAILY_DIALS}</span>`:""}</div>`;
 // Follow-up leads need DAILY_DIALS calls each day; the count starts over every morning.
 const DAILY_DIALS=6;
 // Appointment: saved as "2026-12-09T14:30" (your local time)
@@ -263,6 +263,7 @@ const fmtAppt=v=>{const d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("e
 const apptToday=l=>l.stage==="appt"&&l.appt&&l.appt.slice(0,10)===today();
 const dialsToday=l=>l.dialDay===today()?(+l.dialsToday||0):0;
 const isFollowUpToday=l=>l.stage!=="new"&&!["won","lost"].includes(l.stage)&&l.followUp&&dayDiff(l.followUp)===0;
+const dueToday=l=>!["won","lost"].includes(l.stage)&&l.followUp&&dayDiff(l.followUp)===0; // Call today or Follow-up
 function dial(l,d){
   if((+l.dials||0)+d<0)return;
   l.dials=String((+l.dials||0)+d);
