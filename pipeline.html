@@ -91,6 +91,7 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 /* dial counter */
 .dials{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin:0 0 8px}
 .dials{flex-wrap:wrap}
+.came{font-size:13px}
 .dials .today-n{white-space:nowrap;font-size:13px;border-radius:999px;padding:2px 8px;background:var(--chip)}
 .dials .today-n.met{background:light-dark(#dcefe2,#264a35);color:light-dark(#2d6b42,#9fd8b0)}
 /* Call today and Follow-up: once today's calls are done, the border stops running */
@@ -185,6 +186,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
       <button type="button" data-src="referral" aria-pressed="false">Referral</button>
     </div>
     <div class="seg" role="group" aria-label="Follow-up"><button type="button" id="dueBtn" aria-pressed="false">Due today</button></div>
+    <div class="seg"><button type="button" id="alertBtn" aria-pressed="false">Turn on new-lead alerts</button></div>
     <p class="note" id="note">Loading your leads…</p>
   </div>
   <div class="board" id="board"></div>
@@ -259,6 +261,8 @@ function figs(){
 const dialCtl=l=>`<div class="dials"><span>Dials</span><button class="ic" type="button" data-dial="-1" aria-label="One less dial" ${+l.dials>0?"":"disabled"}>−</button><b aria-live="polite">${+l.dials||0}</b><button class="ic" type="button" data-dial="1" aria-label="One more dial">+</button>${dueToday(l)?`<span class="today-n ${dialsToday(l)>=DAILY_DIALS?"met":""}">Today ${dialsToday(l)}/${DAILY_DIALS}</span>`:""}</div>`;
 // Follow-up leads need DAILY_DIALS calls each day; the count starts over every morning.
 const DAILY_DIALS=6;
+const cameIn=iso=>{const d=new Date(iso),t=d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});const diff=dayDiff(ymd(d));
+  return diff===0?"today, "+t:diff===-1?"yesterday, "+t:d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+", "+t};
 // Appointment: saved as "2026-12-09T14:30" (your local time)
 const fmtAppt=v=>{const d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+" · "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
 const apptToday=l=>l.stage==="appt"&&l.appt&&l.appt.slice(0,10)===today();
@@ -282,7 +286,7 @@ function card(l,i){
   const ap=l.stage==="appt"?(l.appt?`<div class="appt">${apptToday(l)?"Today":"Appointment"} · ${esc(apptToday(l)?new Date(l.appt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):fmtAppt(l.appt))}</div>`:`<div class="appt none">No appointment time yet</div>`):"";
   return `<article class="card${apptToday(l)?" appt-today":""}" tabindex="0" draggable="true" data-id="${esc(l.id)}">
     ${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
-    <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}</div>
+    <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}${l.stage==="new"&&l.created?`<br><span class="came">Came in ${esc(cameIn(l.created))}</span>`:""}</div>
     <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${l.stage==="won"||l.stage==="lost"?"":due}</div>
     ${dialCtl(l)}
     <div class="crow"><span>In stage ${esc(since(l.stageSince||l.created))}</span>
@@ -358,7 +362,7 @@ function openLead(l,isNew){
     l.phone=v("phone");
     const note=v("note");if(note)l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:note}];
     if(!l.first&&!l.phone){toast("Add at least a name or phone number");return}
-    if(isNew){leads.push(l)}
+    if(isNew){leads.push(l);if(known)known.add(l.id)}
     let st=v("stage");
     // a new appointment on a New or Contacted lead moves it to the Appointment column
     if(l.appt&&l.appt!==hadAppt&&["new","contacted"].includes(st))st="appt";
@@ -431,28 +435,75 @@ async function load(){
     const j=await api("getLeads");
     if(pending||$("#dlg").open)return;
     leads=j.leads;lastCheck=j.lastCheck;noteText();render();
+    const ids=new Set(leads.map(l=>l.id));
+    if(known){const added=leads.filter(l=>!known.has(l.id)&&l.stage==="new");if(added.length)alertNew(added)}
+    known=ids;
   }catch(e){if(e.message!=="signin")$("#note").textContent="Your leads couldn't be loaded. Check your internet, then reload the page."}
 }
 async function checkGmail(byHand){
-  const b=$("#checkBtn");b.disabled=true;b.textContent="Checking…";
+  const b=$("#checkBtn");if(byHand){b.disabled=true;b.textContent="Checking…"}
   try{
     const n=(await api("importLeads")).added;
     if(n)toast(n===1?"1 new lead from Gmail":n+" new leads from Gmail");else if(byHand)toast("No new lead emails");
     await load();
   }catch(e){if(byHand&&e.message!=="signin")toast("Couldn't check Gmail. Try again in a minute.")}
-  finally{b.disabled=false;b.textContent="Check Gmail now"}
+  finally{if(byHand){b.disabled=false;b.textContent="Check Gmail now"}}
 }
 
+// ---------- new-lead alerts: a Mac pop-up and a chime while this page is open ----------
+let known=null,audio=null,unseen=0;
+const alertsOn=()=>localStorage.getItem("altiusAlerts")==="1"&&"Notification" in window&&Notification.permission==="granted";
+function unlockSound(){ // browsers only allow sound after you've clicked on the page
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume()}catch(e){}
+}
+document.addEventListener("pointerdown",unlockSound);document.addEventListener("keydown",unlockSound);
+function chime(){
+  if(!audio||audio.state!=="running")return;
+  const t=audio.currentTime;
+  [[880,0],[1318.5,.16]].forEach(([f,d])=>{const o=audio.createOscillator(),g=audio.createGain();o.type="sine";o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.25,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.5);
+    o.connect(g).connect(audio.destination);o.start(t+d);o.stop(t+d+.55)});
+}
+function alertNew(added){
+  toast(added.length===1?"New lead: "+([added[0].first,added[0].last].filter(Boolean).join(" ")||"No name"):added.length+" new leads");
+  if(!alertsOn())return;
+  chime();
+  added.slice(0,3).forEach(l=>{
+    const name=[l.first,l.last].filter(Boolean).join(" ")||"No name";
+    const body=[SRC[l.source]||"",fmtPhone(l.phone),l.state||zipState(l.zip)].filter(Boolean).join(" · ");
+    try{const n=new Notification("New lead: "+name,{body,icon:"images/logo-circle.png",tag:"lead-"+l.id});
+      n.onclick=()=>{window.focus();n.close();const x=leads.find(y=>y.id===l.id);if(x&&!$("#dlg").open)openLead(x,false)}}catch(e){}
+  });
+  if(added.length>3){try{new Notification(added.length+" new leads in your pipeline",{icon:"images/logo-circle.png"})}catch(e){}}
+  if(document.hidden){unseen+=added.length;document.title="("+unseen+") Altius Lead Pipeline"}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){unseen=0;document.title="Altius Lead Pipeline"}});
+function alertBtnText(){
+  const b=$("#alertBtn"),on=alertsOn();
+  b.setAttribute("aria-pressed",on);b.textContent=on?"New-lead alerts on":"Turn on new-lead alerts";
+}
+$("#alertBtn").onclick=async()=>{
+  unlockSound();
+  if(!("Notification" in window)){toast("This browser can't show alerts");return}
+  if(alertsOn()){localStorage.removeItem("altiusAlerts");alertBtnText();toast("New-lead alerts off");return}
+  let p=Notification.permission;
+  if(p==="default")p=await Notification.requestPermission();
+  if(p!=="granted"){toast("Alerts are blocked. Click the icon left of the web address, then allow Notifications.");return}
+  localStorage.setItem("altiusAlerts","1");alertBtnText();chime();toast("Alerts on: you'll get a pop-up and a chime for new leads");
+};
+alertBtnText();
+
 // ---------- sign in / out ----------
-let timer=null;
+let timer=null,gmailTimer=null;
 function signedIn(){
   $("#gate").hidden=true;$("#app").hidden=false;
   render();load().then(()=>checkGmail(false));
   clearInterval(timer);timer=setInterval(load,60000); // pick up leads added by the 5-minute Gmail check
+  clearInterval(gmailTimer);gmailTimer=setInterval(()=>checkGmail(false),120000); // and check Gmail every 2 minutes while open
 }
 function signOut(msg){
   if(token)fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"logout",token})}).catch(()=>{});
-  token="";sessionStorage.removeItem("altiusPipeline");leads=[];clearInterval(timer);
+  token="";sessionStorage.removeItem("altiusPipeline");leads=[];known=null;clearInterval(timer);clearInterval(gmailTimer);
   if($("#dlg").open)$("#dlg").close();
   $("#app").hidden=true;$("#gate").hidden=false;$("#board").innerHTML="";
   $("#signErr").textContent=msg||"";$("#pw").value="";$("#pw").focus();
