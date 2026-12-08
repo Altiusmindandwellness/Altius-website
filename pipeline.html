@@ -68,6 +68,16 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 @media (prefers-reduced-motion:reduce){.card.appt-today{animation:none;border-width:3px}}
 /* Submitted: a yellow border on every card */
 .col[data-stage=applied] .card{border:2px solid light-dark(#d4a72c,#e8c35a)}
+.card.ret{border:2px solid light-dark(#c8382c,#f07a70)}
+.card.ret.sent{border:2px solid var(--line);opacity:.7}
+.ret-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:600;color:light-dark(#a3271d,#f7a49c);background:light-dark(#fbe7e5,#4a2623);border-radius:10px;padding:6px 10px;margin:0 0 8px}
+.card.sent .ret-bar{color:var(--muted);background:var(--chip);font-weight:400}
+.ret-bar button{margin-left:auto;font:inherit;font-size:13px;font-weight:600;border:1px solid currentColor;background:none;color:inherit;border-radius:999px;padding:2px 10px;cursor:pointer;min-height:28px}
+.retbox{border:2px solid light-dark(#c8382c,#f07a70);border-radius:12px;padding:12px;margin:14px 0;display:grid;gap:10px}
+.retbox>label:first-child{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.retbox select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px;font-size:16px;color:var(--ink)}
+.retbox label.chk{color:var(--ink);display:flex;align-items:center;gap:8px;font-size:15px}
+.retbox label.chk input{width:20px;height:20px;min-height:0}
 .card .nm{font-size:18px;color:var(--green);line-height:1.2;margin-bottom:4px}
 .card .meta{font-size:14px;color:var(--muted);line-height:1.4}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
@@ -185,7 +195,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
       <button type="button" data-src="vanilla" aria-pressed="false">Vanilla Soft</button>
       <button type="button" data-src="referral" aria-pressed="false">Referral</button>
     </div>
-    <div class="seg" role="group" aria-label="Follow-up"><button type="button" id="dueBtn" aria-pressed="false">Due today</button></div>
+    <div class="seg" role="group" aria-label="Follow-up"><button type="button" id="dueBtn" aria-pressed="false">Due today</button><button type="button" id="retBtn" aria-pressed="false">To return</button></div>
     <div class="seg"><button type="button" id="alertBtn" aria-pressed="false">Turn on new-lead alerts</button></div>
     <p class="note" id="note">Loading your leads…</p>
   </div>
@@ -217,7 +227,7 @@ const fmtLong=iso=>{const d=new Date(iso);return d.toLocaleDateString("en-US",{w
 const since=iso=>{const d=Math.floor((Date.now()-new Date(iso))/864e5);return d<1?"today":d===1?"1 day":d+" days"};
 const fmtPhone=v=>{const d=String(v||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(v||"")};
 
-let leads=[],src="all",dueOnly=false,query="",openId=null,dragId=null,pending=0,lastCheck="";
+let leads=[],src="all",dueOnly=false,retOnly=false,query="",openId=null,dragId=null,pending=0,lastCheck="";
 // Talk to Code.gs (the Google Sheet) and get a promise back
 // The leads live in the Altius Leads Google Sheet. Its script answers only after the right password.
 const API="https://script.google.com/macros/s/AKfycbw_MscBXufLY4UFpb7_IXfTIr99SXKRIttj3iMTIDRvb3LvWvCOWO0qGCR9cZ9Spiw9/exec";
@@ -248,12 +258,12 @@ async function remove(id){
 
 function figs(){
   const t=today(),wk=new Date();wk.setDate(wk.getDate()-7);
-  const open=leads.filter(l=>!["won","lost"].includes(l.stage));
+  const open=leads.filter(l=>!l.ret&&!["won","lost"].includes(l.stage));
   const fresh=leads.filter(l=>new Date(l.created)>=wk).length;
   const due=open.filter(l=>l.followUp&&l.followUp<=t).length;
   const m=t.slice(0,7),won=leads.filter(l=>l.stage==="won"&&(l.stageSince||"").slice(0,7)===m).length;
   const closed=leads.filter(l=>["won","lost"].includes(l.stage)),rate=closed.length?Math.round(100*closed.filter(l=>l.stage==="won").length/closed.length)+"%":"–";
-  $("#figs").innerHTML=[[fresh,"new in the last 7 days"],[due,"follow-ups due today or late",due?"warn":""],[open.length,"open leads"],[won,"issued this month"],[rate,"closed as issued"]]
+  $("#figs").innerHTML=[[fresh,"new in the last 7 days"],[due,"follow-ups due today or late",due?"warn":""],[open.length,"open leads"],...(leads.filter(toReturn).length?[[leads.filter(toReturn).length,"to return to the vendor","warn"]]:[]),[won,"issued this month"],[rate,"closed as issued"]]
     .map(([v,t,c])=>`<div class="fig ${c||""}"><b>${esc(v)}</b><span>${t}</span></div>`).join("");
 }
 
@@ -265,10 +275,13 @@ const cameIn=iso=>{const d=new Date(iso),t=d.toLocaleTimeString("en-US",{hour:"n
   return diff===0?"today, "+t:diff===-1?"yesterday, "+t:d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+", "+t};
 // Appointment: saved as "2026-12-09T14:30" (your local time)
 const fmtAppt=v=>{const d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+" · "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
-const apptToday=l=>l.stage==="appt"&&l.appt&&l.appt.slice(0,10)===today();
+const apptToday=l=>!l.ret&&l.stage==="appt"&&l.appt&&l.appt.slice(0,10)===today();
+// Return to vendor: ret = reason, retSince = when you marked it, retDone = date you sent it back
+const RET_REASONS=["Not interested","Wrong number / disconnected","Never requested a quote","Duplicate","Other"];
+const toReturn=l=>!!l.ret&&!l.retDone;
 const dialsToday=l=>l.dialDay===today()?(+l.dialsToday||0):0;
-const isFollowUpToday=l=>l.stage!=="new"&&!["won","lost"].includes(l.stage)&&l.followUp&&dayDiff(l.followUp)===0;
-const dueToday=l=>!["won","lost"].includes(l.stage)&&l.followUp&&dayDiff(l.followUp)===0; // Call today or Follow-up
+const isFollowUpToday=l=>!l.ret&&l.stage!=="new"&&!["won","lost"].includes(l.stage)&&l.followUp&&dayDiff(l.followUp)===0;
+const dueToday=l=>!l.ret&&!["won","lost"].includes(l.stage)&&l.followUp&&dayDiff(l.followUp)===0; // Call today or Follow-up
 function dial(l,d){
   if((+l.dials||0)+d<0)return;
   l.dials=String((+l.dials||0)+d);
@@ -284,10 +297,11 @@ function card(l,i){
   const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   const si=STAGES.findIndex(s=>s[0]===l.stage);
   const ap=l.stage==="appt"?(l.appt?`<div class="appt">${apptToday(l)?"Today":"Appointment"} · ${esc(apptToday(l)?new Date(l.appt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):fmtAppt(l.appt))}</div>`:`<div class="appt none">No appointment time yet</div>`):"";
-  return `<article class="card${apptToday(l)?" appt-today":""}" tabindex="0" draggable="true" data-id="${esc(l.id)}">
-    ${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
+  const rb=l.ret?(l.retDone?`<div class="ret-bar">Returned ${esc(fmtDay(l.retDone))} · ${esc(l.ret)}</div>`:`<div class="ret-bar">Return · ${esc(l.ret)}<button type="button" data-sent="1">Mark returned</button></div>`):"";
+  return `<article class="card${apptToday(l)?" appt-today":""}${l.ret?" ret":""}${l.retDone?" sent":""}" tabindex="0" draggable="true" data-id="${esc(l.id)}">
+    ${rb}${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
     <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}${l.stage==="new"&&l.created?`<br><span class="came">Came in ${esc(cameIn(l.created))}</span>`:""}</div>
-    <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${l.stage==="won"||l.stage==="lost"?"":due}</div>
+    <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${l.stage==="won"||l.stage==="lost"||l.ret?"":due}</div>
     ${dialCtl(l)}
     <div class="crow"><span>In stage ${esc(since(l.stageSince||l.created))}</span>
       <button class="ic" type="button" data-mv="-1" aria-label="Move back" ${si<=0?"disabled":""}>‹</button>
@@ -299,7 +313,8 @@ function render(){
   figs();
   const t=today(),qq=query.toLowerCase(),qd=qq.replace(/\D/g,"");
   const vis=leads.filter(l=>(src==="all"||l.source===src)
-    &&(!dueOnly||(l.followUp&&l.followUp<=t&&!["won","lost"].includes(l.stage)))
+    &&(!dueOnly||(!l.ret&&l.followUp&&l.followUp<=t&&!["won","lost"].includes(l.stage)))
+    &&(!retOnly||toReturn(l))
     &&(!qq||[l.first,l.last,l.email,l.zip,l.state].join(" ").toLowerCase().includes(qq)||(qd&&String(l.phone).replace(/\D/g,"").includes(qd))));
   $("#board").innerHTML=STAGES.map(([k,name,c])=>{
     // New: newest lead on top. Other columns: soonest follow-up on top, then newest.
@@ -341,6 +356,8 @@ function openLead(l,isNew){
       ${field("income","Household income",l.income)}
       ${field("carrier","Carrier / plan",l.carrier)}${field("premium","Monthly premium",l.premium)}
     </div>
+    ${isNew?"":`<div class="retbox"><label>Return to vendor<select id="f-ret"><option value="">No, keep this lead</option>${RET_REASONS.map(x=>`<option ${x===l.ret?"selected":""}>${esc(x)}</option>`).join("")}${l.ret&&!RET_REASONS.includes(l.ret)?`<option selected>${esc(l.ret)}</option>`:""}</select></label>
+      <label class="chk"><input id="f-retDone" type="checkbox" ${l.retDone?"checked":""}>I've sent it back to the vendor${l.retDone?" ("+esc(fmtDay(l.retDone))+")":""}</label></div>`}
     ${l.consent?`<p class="consent">Consent: ${esc(l.consent).replace(/https:\/\/[^\s<"]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">listen to the recording</a>`)}</p>`:""}
     <h4>Notes</h4>
     <textarea id="f-note" placeholder="Left voicemail, wants a PPO, call after 5pm…"></textarea>
@@ -360,6 +377,13 @@ function openLead(l,isNew){
     for(const k of ["first","last","email","quoteType","age","zip","income","household","carrier","premium","followUp","source","state","appt"])l[k]=v(k);
     l.state=l.state.toUpperCase();
     l.phone=v("phone");
+    if(!isNew){
+      const ret=$("#f-ret").value,done=$("#f-retDone").checked&&!!ret,stamp=new Date().toISOString();
+      if(ret!==(l.ret||"")){l.notes=[...(l.notes||[]),{t:stamp,text:ret?"Marked to return: "+ret:"No longer returning"}];l.retSince=ret?stamp:""}
+      if(done&&!l.retDone){l.retDone=today();l.notes=[...(l.notes||[]),{t:stamp,text:"Returned to vendor"}]}
+      if(!done)l.retDone="";
+      l.ret=ret;
+    }
     const note=v("note");if(note)l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:note}];
     if(!l.first&&!l.phone){toast("Add at least a name or phone number");return}
     if(isNew){leads.push(l);if(known)known.add(l.id)}
@@ -407,11 +431,13 @@ $("#pasteBtn").onclick=openPaste;
 $("#q").oninput=e=>{query=e.target.value.trim();render()};
 document.querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{src=b.dataset.src;document.querySelectorAll("[data-src]").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
 $("#dueBtn").onclick=e=>{dueOnly=!dueOnly;e.currentTarget.setAttribute("aria-pressed",dueOnly);render()};
+$("#retBtn").onclick=e=>{retOnly=!retOnly;e.currentTarget.setAttribute("aria-pressed",retOnly);render()};
 const board=$("#board");
 board.addEventListener("click",e=>{
   const c=e.target.closest(".card");if(!c)return;const l=leads.find(x=>x.id===c.dataset.id);if(!l)return;
   const dl=e.target.closest("[data-dial]");
   if(dl){dial(l,Number(dl.dataset.dial));return}
+  if(e.target.closest("[data-sent]")){l.retDone=today();l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:"Returned to vendor"}];render();save(l);toast("Marked as returned");return}
   const mv=e.target.closest("[data-mv]");
   if(mv){const i=STAGES.findIndex(s=>s[0]===l.stage)+Number(mv.dataset.mv);if(STAGES[i])move(l,STAGES[i][0]);return}
   openLead(l,false);
