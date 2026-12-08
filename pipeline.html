@@ -84,6 +84,11 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .crow{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 /* dial counter */
 .dials{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin:0 0 8px}
+.dials{flex-wrap:wrap}
+.dials .today-n{white-space:nowrap;font-size:13px;border-radius:999px;padding:2px 8px;background:var(--chip)}
+.dials .today-n.met{background:light-dark(#dcefe2,#264a35);color:light-dark(#2d6b42,#9fd8b0)}
+/* Follow-up: once today's calls are done, the border stops running */
+.chip.today.fu.done{animation:none;background:linear-gradient(var(--fu),var(--fu)) padding-box,#000 border-box}
 .dials b{min-width:1.6em;text-align:center;font-size:18px;font-weight:600;color:var(--green);font-variant-numeric:tabular-nums}
 .dials .ic{width:32px;height:32px;font-size:18px}
 .reach .dials{margin:0}
@@ -244,15 +249,23 @@ function figs(){
 }
 
 // Dials: how many times you've called this lead. − and + change it by one.
-const dialCtl=l=>`<div class="dials"><span>Dials</span><button class="ic" type="button" data-dial="-1" aria-label="One less dial" ${+l.dials>0?"":"disabled"}>−</button><b aria-live="polite">${+l.dials||0}</b><button class="ic" type="button" data-dial="1" aria-label="One more dial">+</button></div>`;
+const dialCtl=l=>`<div class="dials"><span>Dials</span><button class="ic" type="button" data-dial="-1" aria-label="One less dial" ${+l.dials>0?"":"disabled"}>−</button><b aria-live="polite">${+l.dials||0}</b><button class="ic" type="button" data-dial="1" aria-label="One more dial">+</button>${isFollowUpToday(l)?`<span class="today-n ${dialsToday(l)>=DAILY_DIALS?"met":""}">Today ${dialsToday(l)}/${DAILY_DIALS}</span>`:""}</div>`;
+// Follow-up leads need DAILY_DIALS calls each day; the count starts over every morning.
+const DAILY_DIALS=6;
+const dialsToday=l=>l.dialDay===today()?(+l.dialsToday||0):0;
+const isFollowUpToday=l=>l.stage!=="new"&&!["won","lost"].includes(l.stage)&&l.followUp&&dayDiff(l.followUp)===0;
 function dial(l,d){
-  l.dials=String(Math.max(0,(+l.dials||0)+d));
+  if((+l.dials||0)+d<0)return;
+  l.dials=String((+l.dials||0)+d);
+  const t=today();
+  if(l.dialDay!==t){l.dialDay=t;l.dialsToday="0"}
+  l.dialsToday=String(Math.max(0,(+l.dialsToday||0)+d));
   if(d>0)l.lastDial=new Date().toISOString();
   render();save(l);
 }
 function card(l,i){
   const t=today(),d=l.followUp?dayDiff(l.followUp):null;
-  const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?(l.stage==="new"?`<span class="chip due today">Call today</span>`:`<span class="chip due today fu">Follow-up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
+  const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?(l.stage==="new"?`<span class="chip due today">Call today</span>`:`<span class="chip due today fu ${dialsToday(l)>=DAILY_DIALS?"done":""}">Follow-up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
   const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   const si=STAGES.findIndex(s=>s[0]===l.stage);
   return `<article class="card" tabindex="0" draggable="true" data-id="${esc(l.id)}">
