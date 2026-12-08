@@ -76,6 +76,11 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 @keyframes run{to{--run:360deg}}
 @media (prefers-reduced-motion:reduce){.chip.today{animation:none;background:linear-gradient(var(--accent),var(--accent)) padding-box,#000 border-box}}
 .crow{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+/* dial counter */
+.dials{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin:0 0 8px}
+.dials b{min-width:1.6em;text-align:center;font-size:18px;font-weight:600;color:var(--green);font-variant-numeric:tabular-nums}
+.dials .ic{width:32px;height:32px;font-size:18px}
+.reach .dials{margin:0 0 0 auto}
 .crow .ic{margin-left:auto}
 .ic{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:16px;line-height:1;color:var(--green)}
 .ic+.ic{margin-left:0}
@@ -225,6 +230,13 @@ function figs(){
     .map(([v,t,c])=>`<div class="fig ${c||""}"><b>${esc(v)}</b><span>${t}</span></div>`).join("");
 }
 
+// Dials: how many times you've called this lead. − and + change it by one.
+const dialCtl=l=>`<div class="dials"><span>Dials</span><button class="ic" type="button" data-dial="-1" aria-label="One less dial" ${+l.dials>0?"":"disabled"}>−</button><b aria-live="polite">${+l.dials||0}</b><button class="ic" type="button" data-dial="1" aria-label="One more dial">+</button></div>`;
+function dial(l,d){
+  l.dials=String(Math.max(0,(+l.dials||0)+d));
+  if(d>0)l.lastDial=new Date().toISOString();
+  render();save(l);
+}
 function card(l,i){
   const t=today(),d=l.followUp?dayDiff(l.followUp):null;
   const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?`<span class="chip due today">Call today</span>`:d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
@@ -234,6 +246,7 @@ function card(l,i){
     <div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
     <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}</div>
     <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${l.stage==="won"||l.stage==="lost"?"":due}</div>
+    ${dialCtl(l)}
     <div class="crow"><span>In stage ${esc(since(l.stageSince||l.created))}</span>
       <button class="ic" type="button" data-mv="-1" aria-label="Move back" ${si<=0?"disabled":""}>‹</button>
       <button class="ic" type="button" data-mv="1" aria-label="Move forward" ${si>=STAGES.length-1?"disabled":""}>›</button></div>
@@ -269,7 +282,7 @@ function openLead(l,isNew){
   const name=[l.first,l.last].filter(Boolean).join(" ")||"New lead";
   $("#dform").innerHTML=`<div class="dh"><div><h3>${esc(name)}</h3><p>${esc(SRC[l.source]||"")}${l.created?" · came in "+esc(fmtTime(l.created)):""}</p></div><button class="ic x" type="button" id="close" aria-label="Close">×</button></div>
   <div class="db">
-    ${l.phone?`<div class="reach">Call or text <b>${esc(fmtPhone(l.phone))}</b><button class="pill ghost" type="button" id="copyPh" style="min-height:36px;padding:5px 14px">Copy number</button></div>`:""}
+    ${l.phone?`<div class="reach">Call or text <b>${esc(fmtPhone(l.phone))}</b><button class="pill ghost" type="button" id="copyPh" style="min-height:36px;padding:5px 14px">Copy number</button><span id="dDial">${dialCtl(l)}</span></div>`:`<div class="reach"><span id="dDial">${dialCtl(l)}</span></div>`}
     <div class="grid">
       <label>Stage<select id="f-stage">${STAGES.map(([k,n])=>`<option value="${k}" ${k===l.stage?"selected":""}>${n}</option>`).join("")}</select></label>
       <label>Next follow-up<input id="f-followUp" type="date" value="${esc(l.followUp||"")}"></label>
@@ -289,6 +302,7 @@ function openLead(l,isNew){
   </div>`;
   const d=$("#dlg");d.showModal();
   $("#close").onclick=()=>d.close();
+  $("#dDial").onclick=e=>{const b=e.target.closest("[data-dial]");if(!b)return;dial(l,Number(b.dataset.dial));$("#dDial").innerHTML=dialCtl(l)};
   if($("#copyPh"))$("#copyPh").onclick=async()=>{try{await navigator.clipboard.writeText(String(l.phone));toast("Number copied")}catch(e){toast("Copy didn't work: select the number instead")}};
   $("#saveLead").onclick=()=>{
     const v=id=>$("#f-"+id).value.trim();
@@ -340,6 +354,8 @@ $("#dueBtn").onclick=e=>{dueOnly=!dueOnly;e.currentTarget.setAttribute("aria-pre
 const board=$("#board");
 board.addEventListener("click",e=>{
   const c=e.target.closest(".card");if(!c)return;const l=leads.find(x=>x.id===c.dataset.id);if(!l)return;
+  const dl=e.target.closest("[data-dial]");
+  if(dl){dial(l,Number(dl.dataset.dial));return}
   const mv=e.target.closest("[data-mv]");
   if(mv){const i=STAGES.findIndex(s=>s[0]===l.stage)+Number(mv.dataset.mv);if(STAGES[i])move(l,STAGES[i][0]);return}
   openLead(l,false);
