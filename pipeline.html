@@ -76,8 +76,8 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
     conic-gradient(from var(--run),#000 0 30%,transparent 30% 50%,#000 50% 80%,transparent 80%) border-box;
   animation:run 3s linear infinite}
 @keyframes run{to{--run:360deg}}
-/* after the first contact, today's call is a "Follow up" in a stronger red */
-.chip.today.fu{--fu:light-dark(#c62f22,#f0675a);
+/* after the first contact, today's call is a "Follow-up" in light red */
+.chip.today.fu{--fu:light-dark(#e2574c,#f28b82);
   background:linear-gradient(var(--fu),var(--fu)) padding-box,
     conic-gradient(from var(--run),#000 0 30%,transparent 30% 50%,#000 50% 80%,transparent 80%) border-box}
 @media (prefers-reduced-motion:reduce){.chip.today{animation:none;background:linear-gradient(var(--accent),var(--accent)) padding-box,#000 border-box}.chip.today.fu{background:linear-gradient(var(--fu),var(--fu)) padding-box,#000 border-box}}
@@ -252,7 +252,7 @@ function dial(l,d){
 }
 function card(l,i){
   const t=today(),d=l.followUp?dayDiff(l.followUp):null;
-  const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?(l.stage==="new"?`<span class="chip due today">Call today</span>`:`<span class="chip due today fu">Follow up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
+  const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?(l.stage==="new"?`<span class="chip due today">Call today</span>`:`<span class="chip due today fu">Follow-up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
   const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   const si=STAGES.findIndex(s=>s[0]===l.stage);
   return `<article class="card" tabindex="0" draggable="true" data-id="${esc(l.id)}">
