@@ -49,7 +49,7 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .seg button[aria-pressed=true]{background:var(--green);color:var(--bg)}
 .note{font-size:14px;color:var(--muted);margin-left:auto}
 .note button{background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:14px;padding:4px}
-.board{display:grid;grid-template-columns:repeat(6,minmax(240px,1fr));gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.board{display:grid;grid-template-columns:repeat(7,minmax(240px,1fr));gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
 .col{background:color-mix(in srgb,var(--panel) 55%,var(--bg));border:1px solid var(--line);border-radius:14px;padding:10px;scroll-snap-align:start;min-height:200px;display:flex;flex-direction:column;gap:10px}
 .col.drop{border-color:var(--accent);background:color-mix(in srgb,var(--soft) 18%,var(--bg))}
 .col h2{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;color:var(--green);margin:2px 4px}
@@ -60,6 +60,12 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .card:hover{border-color:var(--soft)}
 /* Issued: a green border on every card */
 .col[data-stage=won] .card{border:2px solid light-dark(#3a8a55,#7cc795)}
+/* Appointment: date and time at the top of the card; the card flashes on the day */
+.appt{display:block;font-size:14px;font-weight:600;color:light-dark(#6b4c68,#d9b6d4);background:light-dark(#f3ebf2,#3a2d39);border-radius:10px;padding:6px 10px;margin:0 0 8px}
+.appt.none{font-weight:400;color:var(--muted);background:var(--chip)}
+.card.appt-today{border:2px solid var(--accent);animation:flash 1s steps(1,end) infinite}
+@keyframes flash{50%{border-color:transparent;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}}
+@media (prefers-reduced-motion:reduce){.card.appt-today{animation:none;border-width:3px}}
 /* Submitted: a yellow border on every card */
 .col[data-stage=applied] .card{border:2px solid light-dark(#d4a72c,#e8c35a)}
 .card .nm{font-size:18px;color:var(--green);line-height:1.2;margin-bottom:4px}
@@ -135,7 +141,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 .gate .err{color:var(--accent);font-size:15px;min-height:1.5em;margin:12px 0 0}
 .hide{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 [hidden]{display:none!important}
-@media (max-width:600px){.board{grid-template-columns:repeat(6,86%)}.grid{grid-template-columns:1fr}.note{margin-left:0}.acts{margin-left:0}}
+@media (max-width:600px){.board{grid-template-columns:repeat(7,86%)}.grid{grid-template-columns:1fr}.note{margin-left:0}.acts{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -189,7 +195,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 
 <script>
 {
-const STAGES=[["new","New","#d4967d"],["contacted","Contacted","#c9a65a"],["quoted","Quoted","#6f9a8d"],["applied","Submitted","#495a58"],["won","Issued","#2e3f3b"],["lost","Not now","#9aa3a1"]];
+const STAGES=[["new","New","#d4967d"],["contacted","Contacted","#c9a65a"],["appt","Appointment","#8e6c8a"],["quoted","Quoted","#6f9a8d"],["applied","Submitted","#495a58"],["won","Issued","#2e3f3b"],["lost","Not now","#9aa3a1"]];
 const SRC={quote:"Quote form",guide:"Free guide",benepath:"Benepath",vanilla:"Vanilla Soft",referral:"Referral"};
 const LABELS=["Quote type","First name","Last name","Phone","Age","Email","ZIP code","Number of employees","Estimated annual income","Household size","Ages applying","Came from","Guide","Found the guide on","Agreed to calls and texts"];
 const $=s=>document.querySelector(s);
@@ -252,6 +258,9 @@ function figs(){
 const dialCtl=l=>`<div class="dials"><span>Dials</span><button class="ic" type="button" data-dial="-1" aria-label="One less dial" ${+l.dials>0?"":"disabled"}>−</button><b aria-live="polite">${+l.dials||0}</b><button class="ic" type="button" data-dial="1" aria-label="One more dial">+</button>${isFollowUpToday(l)?`<span class="today-n ${dialsToday(l)>=DAILY_DIALS?"met":""}">Today ${dialsToday(l)}/${DAILY_DIALS}</span>`:""}</div>`;
 // Follow-up leads need DAILY_DIALS calls each day; the count starts over every morning.
 const DAILY_DIALS=6;
+// Appointment: saved as "2026-12-09T14:30" (your local time)
+const fmtAppt=v=>{const d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+" · "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
+const apptToday=l=>l.stage==="appt"&&l.appt&&l.appt.slice(0,10)===today();
 const dialsToday=l=>l.dialDay===today()?(+l.dialsToday||0):0;
 const isFollowUpToday=l=>l.stage!=="new"&&!["won","lost"].includes(l.stage)&&l.followUp&&dayDiff(l.followUp)===0;
 function dial(l,d){
@@ -268,8 +277,9 @@ function card(l,i){
   const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?(l.stage==="new"?`<span class="chip due today">Call today</span>`:`<span class="chip due today fu ${dialsToday(l)>=DAILY_DIALS?"done":""}">Follow-up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
   const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   const si=STAGES.findIndex(s=>s[0]===l.stage);
-  return `<article class="card" tabindex="0" draggable="true" data-id="${esc(l.id)}">
-    <div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
+  const ap=l.stage==="appt"?(l.appt?`<div class="appt">${apptToday(l)?"Today":"Appointment"} · ${esc(apptToday(l)?new Date(l.appt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):fmtAppt(l.appt))}</div>`:`<div class="appt none">No appointment time yet</div>`):"";
+  return `<article class="card${apptToday(l)?" appt-today":""}" tabindex="0" draggable="true" data-id="${esc(l.id)}">
+    ${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
     <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}</div>
     <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${l.stage==="won"||l.stage==="lost"?"":due}</div>
     ${dialCtl(l)}
@@ -288,7 +298,8 @@ function render(){
   $("#board").innerHTML=STAGES.map(([k,name,c])=>{
     // New: newest lead on top. Other columns: soonest follow-up on top, then newest.
     const newest=(a,b)=>b.created<a.created?-1:1;
-    const xs=vis.filter(l=>l.stage===k).sort(k==="new"?newest:(a,b)=>(a.followUp||"9")<(b.followUp||"9")?-1:(a.followUp||"9")>(b.followUp||"9")?1:newest(a,b));
+    const byAppt=(a,b)=>(a.appt||"9")<(b.appt||"9")?-1:(a.appt||"9")>(b.appt||"9")?1:newest(a,b);
+    const xs=vis.filter(l=>l.stage===k).sort(k==="new"?newest:k==="appt"?byAppt:(a,b)=>(a.followUp||"9")<(b.followUp||"9")?-1:(a.followUp||"9")>(b.followUp||"9")?1:newest(a,b));
     return `<section class="col" data-stage="${k}"><h2><i style="background:${c}"></i>${name}<em>${xs.length}</em></h2>${xs.map(card).join("")||`<p class="empty">${k==="new"?"New sign-ups land here":"Drag a card here"}</p>`}</section>`;
   }).join("");
 }
@@ -299,6 +310,7 @@ function move(l,stage){
   l.notes=[...(l.notes||[]),{t:l.stageSince,text:"Moved to "+STAGES.find(s=>s[0]===stage)[1]}];
   if(stage==="won"||stage==="lost")l.followUp="";
   render();save(l);
+  if(stage==="appt"&&!l.appt&&!$("#dlg").open){openLead(l,false);const f=$("#f-appt");if(f){f.focus();toast("Set the appointment date and time")}}
 }
 
 // ---------- lead dialog ----------
@@ -313,6 +325,7 @@ function openLead(l,isNew){
     <div class="grid">
       <label>Stage<select id="f-stage">${STAGES.map(([k,n])=>`<option value="${k}" ${k===l.stage?"selected":""}>${n}</option>`).join("")}</select></label>
       <label>Next follow-up<input id="f-followUp" type="date" value="${esc(l.followUp||"")}"></label>
+      <label class="w">Appointment date and time<input id="f-appt" type="datetime-local" value="${esc(l.appt||"")}"></label>
       ${field("first","First name",l.first)}${field("last","Last name",l.last)}
       ${field("phone","Phone",fmtPhone(l.phone),"tel")}${field("email","Email",l.email,"email")}
       <label>Source<select id="f-source">${Object.entries(SRC).map(([k,n])=>`<option value="${k}" ${k===l.source?"selected":""}>${n}</option>`).join("")}</select></label>
@@ -337,13 +350,18 @@ function openLead(l,isNew){
   if($("#copyPh"))$("#copyPh").onclick=async()=>{try{await navigator.clipboard.writeText(String(l.phone));toast("Number copied")}catch(e){toast("Copy didn't work: select the number instead")}};
   $("#saveLead").onclick=()=>{
     const v=id=>$("#f-"+id).value.trim();
-    for(const k of ["first","last","email","quoteType","age","zip","income","household","carrier","premium","followUp","source","state"])l[k]=v(k);
+    const hadAppt=l.appt;
+    for(const k of ["first","last","email","quoteType","age","zip","income","household","carrier","premium","followUp","source","state","appt"])l[k]=v(k);
     l.state=l.state.toUpperCase();
     l.phone=v("phone");
     const note=v("note");if(note)l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:note}];
     if(!l.first&&!l.phone){toast("Add at least a name or phone number");return}
     if(isNew){leads.push(l)}
-    const st=v("stage");if(st!==l.stage)move(l,st);else{render();save(l)}
+    let st=v("stage");
+    // a new appointment on a New or Contacted lead moves it to the Appointment column
+    if(l.appt&&l.appt!==hadAppt&&["new","contacted"].includes(st))st="appt";
+    if(l.appt&&l.appt!==hadAppt)l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:"Appointment set for "+fmtAppt(l.appt)}];
+    if(st!==l.stage)move(l,st);else{render();save(l)}
     d.close();toast(isNew?"Lead added":"Saved");
   };
   if($("#delLead"))$("#delLead").onclick=()=>{
