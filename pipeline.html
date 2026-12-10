@@ -60,6 +60,7 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .card:hover{border-color:var(--soft)}
 /* Issued: a green border on every card */
 .col[data-stage=won] .card{border:2px solid light-dark(#3a8a55,#7cc795)}
+.issued{display:block;font-size:14px;font-weight:600;color:light-dark(#2d6b42,#9fd8b0);background:light-dark(#e3f2e7,#264a35);border-radius:10px;padding:6px 10px;margin:0 0 8px}
 /* Appointment: date and time at the top of the card; the card flashes on the day */
 .appt{display:block;font-size:14px;font-weight:600;color:light-dark(#6b4c68,#d9b6d4);background:light-dark(#f3ebf2,#3a2d39);border-radius:10px;padding:6px 10px;margin:0 0 8px}
 .appt.none{font-weight:400;color:var(--muted);background:var(--chip)}
@@ -297,9 +298,11 @@ function card(l,i){
   const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   const si=STAGES.findIndex(s=>s[0]===l.stage);
   const ap=l.stage==="appt"?(l.appt?`<div class="appt">${apptToday(l)?"Today":"Appointment"} · ${esc(apptToday(l)?new Date(l.appt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):fmtAppt(l.appt))}</div>`:`<div class="appt none">No appointment time yet</div>`):"";
+  // Issued: the date it was issued (the day it moved to Issued, or the date you set in its details)
+  const iss=l.stage==="won"&&l.stageSince?`<div class="issued">Issued · ${esc(new Date(l.stageSince).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}))}</div>`:"";
   const rb=l.ret?(l.retDone?`<div class="ret-bar">Returned ${esc(fmtDay(l.retDone))} · ${esc(l.ret)}</div>`:`<div class="ret-bar">Return · ${esc(l.ret)}<button type="button" data-sent="1">Mark returned</button></div>`):"";
   return `<article class="card${apptToday(l)?" appt-today":""}${l.ret?" ret":""}${l.retDone?" sent":""}" tabindex="0" draggable="true" data-id="${esc(l.id)}">
-    ${rb}${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
+    ${rb}${iss}${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
     <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}${l.stage==="new"&&l.created?`<br><span class="came">Came in ${esc(cameIn(l.created))}</span>`:""}</div>
     <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${l.stage==="won"||l.stage==="lost"||l.ret?"":due}</div>
     ${dialCtl(l)}
@@ -346,6 +349,7 @@ function openLead(l,isNew){
     <div class="grid">
       <label>Stage<select id="f-stage">${STAGES.map(([k,n])=>`<option value="${k}" ${k===l.stage?"selected":""}>${n}</option>`).join("")}</select></label>
       <label>Next follow-up<input id="f-followUp" type="date" value="${esc(l.followUp||"")}"></label>
+      ${l.stage==="won"?`<label class="w">Issued on<input id="f-issued" type="date" value="${esc(l.stageSince?ymd(new Date(l.stageSince)):"")}"></label>`:""}
       <label class="w">Appointment date and time<input id="f-appt" type="datetime-local" value="${esc(l.appt||"")}"></label>
       ${field("first","First name",l.first)}${field("last","Last name",l.last)}
       ${field("phone","Phone",fmtPhone(l.phone),"tel")}${field("email","Email",l.email,"email")}
@@ -374,6 +378,9 @@ function openLead(l,isNew){
   $("#saveLead").onclick=()=>{
     const v=id=>$("#f-"+id).value.trim();
     const hadAppt=l.appt;
+    // Issued on: saved as the date the lead entered Issued (also what "issued this month" counts)
+    const iss=$("#f-issued");
+    if(iss&&iss.value&&iss.value!==ymd(new Date(l.stageSince||0))){l.stageSince=new Date(parseDay(iss.value).setHours(12)).toISOString();l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:"Issued date set to "+fmtDay(iss.value)}]}
     for(const k of ["first","last","email","quoteType","age","zip","income","household","carrier","premium","followUp","source","state","appt"])l[k]=v(k);
     l.state=l.state.toUpperCase();
     l.phone=v("phone");
