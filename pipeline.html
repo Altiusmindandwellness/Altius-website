@@ -347,6 +347,9 @@ function render(){
     &&(!dueOnly||(!l.ret&&l.followUp&&l.followUp<=t&&!CLOSED.includes(l.stage)))
     &&(!retOnly||toReturn(l))
     &&(!qq||[l.first,l.last,l.email,l.zip,l.state].join(" ").toLowerCase().includes(qq)||(qd&&String(l.phone).replace(/\D/g,"").includes(qd))));
+  // keep each row's sideways scroll position when the board redraws
+  const keep={};document.querySelectorAll("#board .col").forEach(c=>keep[c.dataset.stage]=c.scrollLeft);
+  const winY=window.scrollY;
   $("#board").innerHTML=STAGES.map(([k,name,c])=>{
     // New: newest lead on top. Other columns: soonest follow-up on top, then newest.
     const newest=(a,b)=>b.created<a.created?-1:1;
@@ -354,6 +357,8 @@ function render(){
     const xs=vis.filter(l=>l.stage===k).sort(k==="new"?newest:k==="appt"?byAppt:(a,b)=>(a.followUp||"9")<(b.followUp||"9")?-1:(a.followUp||"9")>(b.followUp||"9")?1:newest(a,b));
     return `<section class="col" data-stage="${k}"><h2><i style="background:${c}"></i>${name}<em>${xs.length}</em></h2>${xs.map(card).join("")||`<p class="empty">${k==="new"?"New sign-ups land here":"Drag a card here"}</p>`}</section>`;
   }).join("");
+  document.querySelectorAll("#board .col").forEach(c=>{if(keep[c.dataset.stage])c.scrollLeft=keep[c.dataset.stage]});
+  if(window.scrollY!==winY)window.scrollTo(0,winY);
 }
 
 function move(l,stage){
