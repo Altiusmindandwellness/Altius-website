@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,300;0,400;0,600;1,400&family=Cinzel:wght@400&family=Josefin+Sans:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=202612051100">
+  <link rel="stylesheet" href="styles.css?v=202612101200">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MFXFW4P702"></script>
   <script>
@@ -129,6 +129,7 @@
           <fieldset class="quote-step" data-step="3" hidden>
             <label for="f-age">How old are you?</label>
             <input id="f-age" name="age" type="number" inputmode="numeric" min="1" max="120" required>
+            <p class="quote-hint" id="age-hint" aria-live="polite" hidden>Turning 65 soon? We can help you stay covered until your Medicare starts.</p>
             <p class="quote-error" role="alert"></p>
           </fieldset>
           <fieldset class="quote-step" data-step="4" hidden>
@@ -165,6 +166,22 @@
         <p>We’ve received your information and will be in touch soon to go over your options.</p>
         <a class="button" href="index.html">Back to home</a>
       </div>
+
+      <!-- Shown instead of sending the form when someone 65 or older asks for an individual or family quote.
+           Nothing is sent, so it doesn't count as a lead. -->
+      <div class="quote-done quote-medicare" id="quote-medicare" hidden tabindex="-1">
+        <h2>At 65 or older, Medicare is the place to start</h2>
+        <p>We help people under 65 find health coverage. Once you turn 65, most people get their health coverage through Medicare. These free resources can help:</p>
+        <ul>
+          <li><strong>Medicare:</strong> visit <a href="https://www.medicare.gov" target="_blank" rel="noopener">Medicare.gov</a> or call 1-800-MEDICARE (<a href="tel:+18006334227">1-800-633-4227</a>, TTY 1-877-486-2048).</li>
+          <li><strong>Free one-on-one help:</strong> your State Health Insurance Assistance Program (SHIP) offers free, unbiased Medicare counseling. Find yours at <a href="https://www.shiphelp.org" target="_blank" rel="noopener">shiphelp.org</a>.</li>
+          <li><strong>Limited income?</strong> You may qualify for Medicaid or for help paying Medicare costs. Contact your state’s Medicaid office through <a href="https://www.medicaid.gov" target="_blank" rel="noopener">Medicaid.gov</a>.</li>
+        </ul>
+        <p class="quote-medicare-other">Shopping for someone under 65, like a spouse or child?
+          <button type="button" class="link-button" id="medicare-continue">Continue with the quote</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" class="link-button" id="medicare-fix">Change the age</button></p>
+      </div>
     </section>
 
   </main>
@@ -195,6 +212,6 @@
   </footer>
 
   <script src="script.js?v=202611092300"></script>
-  <script src="quote.js?v=202611061856"></script>
+  <script src="quote.js?v=202612101200"></script>
 </body>
 </html>

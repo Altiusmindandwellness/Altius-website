@@ -88,6 +88,33 @@
 
   backBtn.addEventListener('click', () => show(current - 1));
 
+  // 65 or older on an individual or family quote: point them to Medicare and Medicaid instead of sending the form.
+  // Business quotes are left alone (an owner over 65 can still buy a group plan for their employees).
+  const ageInput = form.elements.age, ageStep = ageInput.closest('.quote-step');
+  const medicare = document.getElementById('quote-medicare');
+  const progressBits = [document.querySelector('.quote-progress'), document.querySelector('.quote-step-count')];
+  let over65ok = false;   // they said they're shopping for someone under 65
+  const ageHint = document.getElementById('age-hint');   // age 64: a reassuring note, and they keep going
+  ageInput.addEventListener('input', () => { ageHint.hidden = !(type !== 'Business' && +ageInput.value === 64); });
+  const needsMedicare = () => type !== 'Business' && !over65ok && +ageInput.value >= 65;
+  function showMedicare(on) {
+    form.hidden = on; medicare.hidden = !on;
+    progressBits.forEach(el => { el.hidden = on; });
+    if (on) medicare.focus();
+  }
+  document.getElementById('medicare-continue').addEventListener('click', () => {
+    over65ok = true; showMedicare(false);
+    show(steps.includes(ageStep) && current === steps.indexOf(ageStep) ? current + 1 : current);
+  });
+  document.getElementById('medicare-fix').addEventListener('click', () => {
+    if (!steps.includes(ageStep)) {   // the price calculator filled the age in and skipped the question: ask it again
+      steps.push(ageStep);
+      steps.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+      document.getElementById('step-total').textContent = steps.length;
+    }
+    ageInput.value = ''; showMedicare(false); show(steps.indexOf(ageStep));
+  });
+
   // "Next" button and the Enter key both submit the form; we move one step at a time
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -96,6 +123,7 @@
     const bad = inputs.find(i => problem(i));
     error.textContent = bad ? problem(bad) : '';
     if (bad) { bad.focus(); return; }
+    if (steps[current] === ageStep && needsMedicare()) { showMedicare(true); return; }
     if (current < steps.length - 1) { show(current + 1); return; }
 
     // Last step: send everything
@@ -146,4 +174,5 @@
   });
 
   show(0);
+  if (needsMedicare()) showMedicare(true);   // age came from the price calculator
 })();

@@ -1209,3 +1209,11 @@ button, input, select, textarea { font-family: inherit; }
   .guide-promo { flex-direction: column; text-align: center; padding: 26px 22px; }
 }
 .site-nav .nav-sub .nav-sub-guide { margin-top: 0; }   /* sits right under the calculator link */
+
+/* Quote form: 65+ visitors are pointed to Medicare and Medicaid */
+.quote-medicare ul { margin: 0 0 24px; padding-left: 22px; }
+.quote-medicare li { margin-bottom: 12px; line-height: 1.55; }
+.quote-medicare:focus { outline: none; }
+.quote-medicare-other { font-size: var(--fs-small); color: var(--muted); }
+.link-button { background: none; border: 0; padding: 4px 2px; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.quote-hint { margin: 10px 0 0; font-size: var(--fs-small); color: var(--logo-green); background: var(--linen); border-radius: 10px; padding: 10px 14px; }
