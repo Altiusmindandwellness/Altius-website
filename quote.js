@@ -62,6 +62,7 @@
 
   // Check the answer on the current step
   function problem(input) {
+    if (input.type === 'radio') return form.querySelector(`input[name="${input.name}"]:checked`) ? '' : 'Please choose one to continue.';
     const v = input.value.trim();
     if (!v) return 'Please fill this in to continue.';
     switch (input.name) {
@@ -141,6 +142,7 @@
       'Last name': data.last_name,
       'Phone': data.phone,
       'Age': data.age,
+      ...(data.gender ? { 'Gender': data.gender } : {}),
       'Email': data.email,
       'ZIP code': data.zip,
       ...(data.employees ? { 'Number of employees': data.employees } : {}),

@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,300;0,400;0,600;1,400&family=Cinzel:wght@400&family=Josefin+Sans:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=202612101400">
+  <link rel="stylesheet" href="styles.css?v=202612101700">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MFXFW4P702"></script>
   <script>
@@ -132,6 +132,14 @@
             <p class="quote-hint" id="age-hint" aria-live="polite" hidden>Turning 65 soon? We can help you stay covered until your Medicare starts.</p>
             <p class="quote-error" role="alert"></p>
           </fieldset>
+          <fieldset class="quote-step" data-not="business" hidden>   <!-- gender: individual and family quotes -->
+            <legend class="quote-q">What’s your gender?</legend>
+            <div class="choice-row">
+              <label class="choice"><input type="radio" name="gender" value="Female" required> Female</label>
+              <label class="choice"><input type="radio" name="gender" value="Male"> Male</label>
+            </div>
+            <p class="quote-error" role="alert"></p>
+          </fieldset>
           <fieldset class="quote-step" data-step="4" hidden>
             <label for="f-email">What’s your email address?</label>
             <input id="f-email" name="email" type="email" autocomplete="email" required>
@@ -212,6 +220,6 @@
   </footer>
 
   <script src="script.js?v=202611092300"></script>
-  <script src="quote.js?v=202612101400"></script>
+  <script src="quote.js?v=202612101700"></script>
 </body>
 </html>
