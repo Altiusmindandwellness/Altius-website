@@ -211,7 +211,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 {
 const STAGES=[["new","New","#d4967d"],["contacted","Contacted","#c9a65a"],["appt","Appointment","#8e6c8a"],["quoted","Quoted","#6f9a8d"],["applied","Submitted","#495a58"],["won","Issued","#2e3f3b"],["lost","Not now","#9aa3a1"]];
 const SRC={quote:"Quote form",guide:"Free guide",benepath:"Benepath",vanilla:"Vanilla Soft",referral:"Referral"};
-const LABELS=["Quote type","First name","Last name","Phone","Age","Email","ZIP code","Number of employees","Estimated annual income","Household size","Ages applying","Came from","Guide","Found the guide on","Agreed to calls and texts"];
+const LABELS=["Quote type","First name","Last name","Phone","Age","Email","ZIP code","Number of employees","Estimated annual income","Household size","Ages applying","Came from","Guide","Found the guide on","Agreed to calls and texts","Gender"];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -295,7 +295,7 @@ function dial(l,d){
 function card(l,i){
   const t=today(),d=l.followUp?dayDiff(l.followUp):null;
   const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?(l.stage==="new"?`<span class="chip due today ${dialsToday(l)>=DAILY_DIALS?"done":""}">Call today</span>`:`<span class="chip due today fu ${dialsToday(l)>=DAILY_DIALS?"done":""}">Follow-up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
-  const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+  const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,l.gender,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   const si=STAGES.findIndex(s=>s[0]===l.stage);
   const ap=l.stage==="appt"?(l.appt?`<div class="appt">${apptToday(l)?"Today":"Appointment"} · ${esc(apptToday(l)?new Date(l.appt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):fmtAppt(l.appt))}</div>`:`<div class="appt none">No appointment time yet</div>`):"";
   // Issued: the date it was issued (the day it moved to Issued, or the date you set in its details)
@@ -356,8 +356,8 @@ function openLead(l,isNew){
       <label>Source<select id="f-source">${Object.entries(SRC).map(([k,n])=>`<option value="${k}" ${k===l.source?"selected":""}>${n}</option>`).join("")}</select></label>
       ${field("quoteType","Quote type",l.quoteType)}
       ${field("zip","ZIP code",l.zip)}${field("state","State",l.state||zipState(l.zip))}
-      ${field("age","Age",l.age)}${field("household","Household size",l.household)}
-      ${field("income","Household income",l.income)}
+      ${field("age","Age",l.age)}<label>Gender<select id="f-gender"><option value="">–</option>${["Female","Male"].map(g=>`<option ${g===l.gender?"selected":""}>${g}</option>`).join("")}${l.gender&&!["Female","Male"].includes(l.gender)?`<option selected>${esc(l.gender)}</option>`:""}</select></label>
+      ${field("household","Household size",l.household)}${field("income","Household income",l.income)}
       ${field("carrier","Carrier / plan",l.carrier)}${field("premium","Monthly premium",l.premium)}
     </div>
     ${isNew?"":`<div class="retbox"><label>Return to vendor<select id="f-ret"><option value="">No, keep this lead</option>${RET_REASONS.map(x=>`<option ${x===l.ret?"selected":""}>${esc(x)}</option>`).join("")}${l.ret&&!RET_REASONS.includes(l.ret)?`<option selected>${esc(l.ret)}</option>`:""}</select></label>
@@ -381,7 +381,7 @@ function openLead(l,isNew){
     // Issued on: saved as the date the lead entered Issued (also what "issued this month" counts)
     const iss=$("#f-issued");
     if(iss&&iss.value&&iss.value!==ymd(new Date(l.stageSince||0))){l.stageSince=new Date(parseDay(iss.value).setHours(12)).toISOString();l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:"Issued date set to "+fmtDay(iss.value)}]}
-    for(const k of ["first","last","email","quoteType","age","zip","income","household","carrier","premium","followUp","source","state","appt"])l[k]=v(k);
+    for(const k of ["first","last","email","quoteType","age","zip","income","household","carrier","premium","followUp","source","state","appt","gender"])l[k]=v(k);
     l.state=l.state.toUpperCase();
     l.phone=v("phone");
     if(!isNew){
@@ -414,7 +414,7 @@ function parseEmail(txt){
     return m&&!new RegExp("^("+others+")$","i").test(m[1])?m[1].trim():"";
   };
   const l=blank();
-  l.first=get("First name");l.last=get("Last name");l.phone=get("Phone");l.email=get("Email");l.age=get("Age");l.zip=get("ZIP code");
+  l.first=get("First name");l.last=get("Last name");l.phone=get("Phone");l.email=get("Email");l.age=get("Age");l.gender=get("Gender");l.zip=get("ZIP code");
   l.income=get("Estimated annual income");l.household=get("Household size");l.quoteType=get("Quote type");
   const guide=get("Guide"),found=get("Found the guide on"),came=get("Came from"),agreed=get("Agreed to calls and texts"),emp=get("Number of employees");
   if(guide){l.source="guide";l.foundOn=found}
