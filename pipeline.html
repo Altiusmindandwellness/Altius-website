@@ -312,8 +312,8 @@ function card(l,i){
     <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${l.stage==="won"||l.stage==="lost"||l.ret?"":due}</div>
     ${dialCtl(l)}
     <div class="crow"><span>Added ${esc(l.created?addedOn(l.created):"–")}</span>
-      <button class="ic" type="button" data-mv="-1" aria-label="Move back" ${si<=0?"disabled":""}>‹</button>
-      <button class="ic" type="button" data-mv="1" aria-label="Move forward" ${si>=STAGES.length-1?"disabled":""}>›</button></div>
+      <button class="ic" type="button" data-mv="-1" aria-label="Move up to ${si>0?STAGES[si-1][1]:""}" title="Move up to ${si>0?STAGES[si-1][1]:""}" ${si<=0?"disabled":""}>↑</button>
+      <button class="ic" type="button" data-mv="1" aria-label="Move down to ${si<STAGES.length-1?STAGES[si+1][1]:""}" title="Move down to ${si<STAGES.length-1?STAGES[si+1][1]:""}" ${si>=STAGES.length-1?"disabled":""}>↓</button></div>
   </article>`;
 }
 
