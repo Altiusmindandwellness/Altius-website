@@ -271,8 +271,9 @@ function figs(){
   const fresh=leads.filter(l=>new Date(l.created)>=wk).length;
   const due=open.filter(l=>l.followUp&&l.followUp<=t).length;
   const m=t.slice(0,7),won=leads.filter(l=>l.stage==="won"&&(l.stageSince||"").slice(0,7)===m).length;
-  const closed=leads.filter(l=>["won","lost"].includes(l.stage)),rate=closed.length?Math.round(100*closed.filter(l=>l.stage==="won").length/closed.length)+"%":"–";
-  $("#figs").innerHTML=[[fresh,"new in the last 7 days"],[due,"follow-ups due today or late",due?"warn":""],[open.length,"open leads"],...(leads.filter(toReturn).length?[[leads.filter(toReturn).length,"to return to the vendor","warn"]]:[]),[won,"issued this month"],[rate,"closed as issued"]]
+  // Issued out of all your leads, leaving out Not now and leads marked to return to the vendor
+  const counted=leads.filter(l=>l.stage!=="lost"&&!l.ret),rate=counted.length?Math.round(100*counted.filter(l=>l.stage==="won").length/counted.length)+"%":"–";
+  $("#figs").innerHTML=[[fresh,"new in the last 7 days"],[due,"follow-ups due today or late",due?"warn":""],[open.length,"open leads"],...(leads.filter(toReturn).length?[[leads.filter(toReturn).length,"to return to the vendor","warn"]]:[]),[won,"issued this month"],[rate,"of leads issued (not counting Not now)"]]
     .map(([v,t,c])=>`<div class="fig ${c||""}"><b>${esc(v)}</b><span>${t}</span></div>`).join("");
 }
 
