@@ -92,7 +92,7 @@
   // Business quotes are left alone (an owner over 65 can still buy a group plan for their employees).
   const ageInput = form.elements.age, ageStep = ageInput.closest('.quote-step');
   const medicare = document.getElementById('quote-medicare');
-  const progressBits = [document.querySelector('.quote-progress'), document.querySelector('.quote-step-count')];
+  const progressBits = [document.querySelector('.quote-progress'), document.querySelector('.quote-step-count'), document.getElementById('quote-title')];   // the quote title is hidden too, so the Medicare heading sits at the top
   let over65ok = false;   // they said they're shopping for someone under 65
   const ageHint = document.getElementById('age-hint');   // age 64: a reassuring note, and they keep going
   ageInput.addEventListener('input', () => { ageHint.hidden = !(type !== 'Business' && +ageInput.value === 64); });

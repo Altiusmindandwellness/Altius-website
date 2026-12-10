@@ -1214,6 +1214,10 @@ button, input, select, textarea { font-family: inherit; }
 .quote-medicare ul { margin: 0 0 24px; padding-left: 22px; }
 .quote-medicare li { margin-bottom: 12px; line-height: 1.55; }
 .quote-medicare:focus { outline: none; }
-.quote-medicare-other { font-size: var(--fs-small); color: var(--muted); }
+.quote-medicare p, .quote-medicare li { font-size: var(--fs-lead); }
+.quote-medicare-other { font-weight: 700; color: var(--text); }
+.quote-medicare-other .link-button { font-weight: 700; }
 .link-button { background: none; border: 0; padding: 4px 2px; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .quote-hint { margin: 10px 0 0; font-size: var(--fs-small); color: var(--logo-green); background: var(--linen); border-radius: 10px; padding: 10px 14px; }
+.quote-medicare h2 { margin-top: 22px; }
+.quote-medicare a[href^="tel:"] { white-space: nowrap; }
