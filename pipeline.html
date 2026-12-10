@@ -49,12 +49,15 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .seg button[aria-pressed=true]{background:var(--green);color:var(--bg)}
 .note{font-size:14px;color:var(--muted);margin-left:auto}
 .note button{background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:14px;padding:4px}
-.board{display:grid;grid-template-columns:repeat(7,minmax(240px,1fr));gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
-.col{background:color-mix(in srgb,var(--panel) 55%,var(--bg));border:1px solid var(--line);border-radius:14px;padding:10px;scroll-snap-align:start;min-height:200px;display:flex;flex-direction:column;gap:10px}
+/* Each stage is a row; its cards run left to right and scroll sideways when there are more than fit */
+.board{display:flex;flex-direction:column;gap:12px}
+.col{background:color-mix(in srgb,var(--panel) 55%,var(--bg));border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;align-items:stretch;gap:12px;overflow-x:auto}
+.col .card{flex:0 0 250px}
+.col .empty{flex:1;display:flex;align-items:center;justify-content:center;margin:0}
 .col.drop{border-color:var(--accent);background:color-mix(in srgb,var(--soft) 18%,var(--bg))}
-.col h2{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;color:var(--green);margin:2px 4px}
+.col h2{display:flex;flex:0 0 130px;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;font-size:17px;font-weight:600;color:var(--green);margin:0;padding:4px 8px;position:sticky;left:-10px;z-index:1;background:inherit}
 .col h2 i{width:10px;height:10px;border-radius:50%;flex:none}
-.col h2 em{margin-left:auto;font-style:normal;font-weight:400;color:var(--muted);font-size:14px}
+.col h2 em{font-style:normal;font-weight:400;color:var(--muted);font-size:14px}
 .empty{font-size:14px;color:var(--muted);text-align:center;padding:18px 6px;border:1px dashed var(--line);border-radius:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.04)}
 .card:hover{border-color:var(--soft)}
@@ -154,7 +157,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 .gate .err{color:var(--accent);font-size:15px;min-height:1.5em;margin:12px 0 0}
 .hide{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 [hidden]{display:none!important}
-@media (max-width:600px){.board{grid-template-columns:repeat(7,86%)}.grid{grid-template-columns:1fr}.note{margin-left:0}.acts{margin-left:0}}
+@media (max-width:600px){.col h2{flex-basis:84px;font-size:15px;padding:4px}.col .card{flex-basis:240px}.grid{grid-template-columns:1fr}.note{margin-left:0}.acts{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -272,6 +275,8 @@ function figs(){
 const dialCtl=l=>`<div class="dials"><span>Dials</span><button class="ic" type="button" data-dial="-1" aria-label="One less dial" ${+l.dials>0?"":"disabled"}>−</button><b aria-live="polite">${+l.dials||0}</b><button class="ic" type="button" data-dial="1" aria-label="One more dial">+</button>${dueToday(l)?`<span class="today-n ${dialsToday(l)>=DAILY_DIALS?"met":""}">Today ${dialsToday(l)}/${DAILY_DIALS}</span>`:""}</div>`;
 // Follow-up leads need DAILY_DIALS calls each day; the count starts over every morning.
 const DAILY_DIALS=6;
+// Date added on each card: time only for today, so it fits on one line
+const addedOn=iso=>{const d=new Date(iso),diff=dayDiff(ymd(d));return diff===0?cameIn(iso):diff===-1?"yesterday":d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})};
 const cameIn=iso=>{const d=new Date(iso),t=d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});const diff=dayDiff(ymd(d));
   return diff===0?"today, "+t:diff===-1?"yesterday, "+t:d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+", "+t};
 // Appointment: saved as "2026-12-09T14:30" (your local time)
@@ -303,10 +308,10 @@ function card(l,i){
   const rb=l.ret?(l.retDone?`<div class="ret-bar">Returned ${esc(fmtDay(l.retDone))} · ${esc(l.ret)}</div>`:`<div class="ret-bar">Return · ${esc(l.ret)}<button type="button" data-sent="1">Mark returned</button></div>`):"";
   return `<article class="card${apptToday(l)?" appt-today":""}${l.ret?" ret":""}${l.retDone?" sent":""}" tabindex="0" draggable="true" data-id="${esc(l.id)}">
     ${rb}${iss}${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
-    <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}${l.stage==="new"&&l.created?`<br><span class="came">Came in ${esc(cameIn(l.created))}</span>`:""}</div>
+    <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}</div>
     <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${l.stage==="won"||l.stage==="lost"||l.ret?"":due}</div>
     ${dialCtl(l)}
-    <div class="crow"><span>In stage ${esc(since(l.stageSince||l.created))}</span>
+    <div class="crow"><span>Added ${esc(l.created?addedOn(l.created):"–")}</span>
       <button class="ic" type="button" data-mv="-1" aria-label="Move back" ${si<=0?"disabled":""}>‹</button>
       <button class="ic" type="button" data-mv="1" aria-label="Move forward" ${si>=STAGES.length-1?"disabled":""}>›</button></div>
   </article>`;
