@@ -88,6 +88,8 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .chip{font-size:13px;border-radius:999px;padding:2px 10px;background:var(--chip);white-space:nowrap}
 .chip.src-guide{background:color-mix(in srgb,var(--soft) 30%,var(--panel))}
 .chip.due{background:var(--accent);color:#fff}
+.chip.missed{background:light-dark(#fbe7e5,#4a2623);color:light-dark(#a3271d,#f7a49c)}
+.col[data-stage=nocontact] .card{opacity:.8}
 .chip.soon{border:1px solid var(--accent);color:var(--accent);background:none}
 /* "Call today": a black border that runs around the tag */
 @property --run{syntax:"<angle>";inherits:false;initial-value:0deg}
@@ -212,7 +214,9 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 
 <script>
 {
-const STAGES=[["new","New","#d4967d"],["contacted","Contacted","#c9a65a"],["appt","Appointment","#8e6c8a"],["quoted","Quoted","#6f9a8d"],["applied","Submitted","#495a58"],["won","Issued","#2e3f3b"],["lost","Not now","#9aa3a1"]];
+const STAGES=[["new","New","#d4967d"],["contacted","Contacted","#c9a65a"],["appt","Appointment","#8e6c8a"],["quoted","Quoted","#6f9a8d"],["applied","Submitted","#495a58"],["won","Issued","#2e3f3b"],["lost","Not now","#9aa3a1"],["nocontact","Not contacted","#b9b2a8"]];
+// Closed stages: no follow-ups. A New lead with no contact after NEW_DAYS days moves to Not contacted on its own.
+const CLOSED=["won","lost","nocontact"],NEW_DAYS=11;
 const SRC={quote:"Quote form",guide:"Free guide",benepath:"Benepath",vanilla:"Vanilla Soft",referral:"Referral"};
 const LABELS=["Quote type","First name","Last name","Phone","Age","Email","ZIP code","Number of employees","Estimated annual income","Household size","Ages applying","Came from","Guide","Found the guide on","Agreed to calls and texts","Gender"];
 const $=s=>document.querySelector(s);
@@ -262,7 +266,7 @@ async function remove(id){
 
 function figs(){
   const t=today(),wk=new Date();wk.setDate(wk.getDate()-7);
-  const open=leads.filter(l=>!l.ret&&!["won","lost"].includes(l.stage));
+  const open=leads.filter(l=>!l.ret&&!CLOSED.includes(l.stage));
   const fresh=leads.filter(l=>new Date(l.created)>=wk).length;
   const due=open.filter(l=>l.followUp&&l.followUp<=t).length;
   const m=t.slice(0,7),won=leads.filter(l=>l.stage==="won"&&(l.stageSince||"").slice(0,7)===m).length;
@@ -286,8 +290,8 @@ const apptToday=l=>!l.ret&&l.stage==="appt"&&l.appt&&l.appt.slice(0,10)===today(
 const RET_REASONS=["Not interested","Wrong number / disconnected","Never requested a quote","Duplicate","Other"];
 const toReturn=l=>!!l.ret&&!l.retDone;
 const dialsToday=l=>l.dialDay===today()?(+l.dialsToday||0):0;
-const isFollowUpToday=l=>!l.ret&&l.stage!=="new"&&!["won","lost"].includes(l.stage)&&l.followUp&&dayDiff(l.followUp)===0;
-const dueToday=l=>!l.ret&&!["won","lost"].includes(l.stage)&&l.followUp&&dayDiff(l.followUp)===0; // Call today or Follow-up
+const isFollowUpToday=l=>!l.ret&&l.stage!=="new"&&!CLOSED.includes(l.stage)&&l.followUp&&dayDiff(l.followUp)<=0;
+const dueToday=l=>!l.ret&&!CLOSED.includes(l.stage)&&l.followUp&&dayDiff(l.followUp)<=0; // Call today or Follow-up (a missed day stays here, with the daily counter)
 function dial(l,d){
   if((+l.dials||0)+d<0)return;
   l.dials=String((+l.dials||0)+d);
@@ -297,9 +301,26 @@ function dial(l,d){
   if(d>0)l.lastDial=new Date().toISOString();
   render();save(l);
 }
+// Under the tags: how long a New lead has waited (day 3 of 11), or how many days a follow-up was missed
+const daysIn=l=>l.created?1-dayDiff(ymd(new Date(l.created))):1;
+function lateTag(l){
+  if(l.ret||CLOSED.includes(l.stage))return "";
+  if(l.stage==="new")return daysIn(l)>1?`<span class="chip missed">Day ${Math.min(daysIn(l),NEW_DAYS)} of ${NEW_DAYS}</span>`:"";
+  const d=l.followUp?dayDiff(l.followUp):0;
+  return d<0?`<span class="chip missed">Missed ${-d} day${d<-1?"s":""}</span>`:"";
+}
+// New leads still not contacted after NEW_DAYS days move to Not contacted
+const movedIds=new Set(); // so a lead is only moved once, even if two loads overlap
+function autoMove(){
+  leads.filter(l=>l.stage==="new"&&!l.ret&&l.created&&daysIn(l)>NEW_DAYS).forEach(l=>{
+    if(movedIds.has(l.id)){l.stage="nocontact";l.followUp="";return}movedIds.add(l.id);
+    l.stage="nocontact";l.stageSince=new Date().toISOString();l.followUp="";
+    l.notes=[...(l.notes||[]),{t:l.stageSince,text:"Moved to Not contacted: no contact after "+NEW_DAYS+" days"}];save(l);
+  });
+}
 function card(l,i){
   const t=today(),d=l.followUp?dayDiff(l.followUp):null;
-  const due=d===null?"":d<0?`<span class="chip due">Late ${-d}d</span>`:d===0?(l.stage==="new"?`<span class="chip due today ${dialsToday(l)>=DAILY_DIALS?"done":""}">Call today</span>`:`<span class="chip due today fu ${dialsToday(l)>=DAILY_DIALS?"done":""}">Follow-up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
+  const due=d===null?"":d<=0?(l.stage==="new"?`<span class="chip due today ${dialsToday(l)>=DAILY_DIALS?"done":""}">Call today</span>`:`<span class="chip due today fu ${dialsToday(l)>=DAILY_DIALS?"done":""}">Follow-up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
   const what=l.source==="guide"?(l.foundOn?"Guide via "+l.foundOn:"Free guide download"):[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,l.gender,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   const si=STAGES.findIndex(s=>s[0]===l.stage);
   const ap=l.stage==="appt"?(l.appt?`<div class="appt">${apptToday(l)?"Today":"Appointment"} · ${esc(apptToday(l)?new Date(l.appt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):fmtAppt(l.appt))}</div>`:`<div class="appt none">No appointment time yet</div>`):"";
@@ -309,7 +330,7 @@ function card(l,i){
   return `<article class="card${apptToday(l)?" appt-today":""}${l.ret?" ret":""}${l.retDone?" sent":""}" tabindex="0" draggable="true" data-id="${esc(l.id)}">
     ${rb}${iss}${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
     <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}</div>
-    <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${l.stage==="won"||l.stage==="lost"||l.ret?"":due}</div>
+    <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${CLOSED.includes(l.stage)||l.ret?"":due}${lateTag(l)}</div>
     ${dialCtl(l)}
     <div class="crow"><span>Added ${esc(l.created?addedOn(l.created):"–")}</span>
       <button class="ic" type="button" data-mv="-1" aria-label="Move up to ${si>0?STAGES[si-1][1]:""}" title="Move up to ${si>0?STAGES[si-1][1]:""}" ${si<=0?"disabled":""}>↑</button>
@@ -321,7 +342,7 @@ function render(){
   figs();
   const t=today(),qq=query.toLowerCase(),qd=qq.replace(/\D/g,"");
   const vis=leads.filter(l=>(src==="all"||l.source===src)
-    &&(!dueOnly||(!l.ret&&l.followUp&&l.followUp<=t&&!["won","lost"].includes(l.stage)))
+    &&(!dueOnly||(!l.ret&&l.followUp&&l.followUp<=t&&!CLOSED.includes(l.stage)))
     &&(!retOnly||toReturn(l))
     &&(!qq||[l.first,l.last,l.email,l.zip,l.state].join(" ").toLowerCase().includes(qq)||(qd&&String(l.phone).replace(/\D/g,"").includes(qd))));
   $("#board").innerHTML=STAGES.map(([k,name,c])=>{
@@ -337,7 +358,7 @@ function move(l,stage){
   if(!stage||l.stage===stage)return;
   l.stage=stage;l.stageSince=new Date().toISOString();
   l.notes=[...(l.notes||[]),{t:l.stageSince,text:"Moved to "+STAGES.find(s=>s[0]===stage)[1]}];
-  if(stage==="won"||stage==="lost")l.followUp="";
+  if(CLOSED.includes(stage))l.followUp="";
   render();save(l);
   if(stage==="appt"&&!l.appt&&!$("#dlg").open){openLead(l,false);const f=$("#f-appt");if(f){f.focus();toast("Set the appointment date and time")}}
 }
@@ -472,7 +493,7 @@ async function load(){
   try{
     const j=await api("getLeads");
     if(pending||$("#dlg").open)return;
-    leads=j.leads;lastCheck=j.lastCheck;noteText();render();
+    leads=j.leads;lastCheck=j.lastCheck;autoMove();noteText();render();
     const ids=new Set(leads.map(l=>l.id));
     if(known){const added=leads.filter(l=>!known.has(l.id)&&l.stage==="new");if(added.length)alertNew(added)}
     known=ids;
