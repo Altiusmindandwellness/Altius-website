@@ -88,6 +88,7 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .chip{font-size:13px;border-radius:999px;padding:2px 10px;background:var(--chip);white-space:nowrap}
 .chip.src-guide{background:color-mix(in srgb,var(--soft) 30%,var(--panel))}
 .chip.due{background:var(--accent);color:#fff}
+.chip.quoted{background:light-dark(#e1eeea,#26403a);color:light-dark(#3f6b5f,#a9d3c6);font-weight:600}
 .chip.missed{background:light-dark(#fbe7e5,#4a2623);color:light-dark(#a3271d,#f7a49c)}
 .col[data-stage=nocontact] .card{opacity:.8}
 .chip.soon{border:1px solid var(--accent);color:var(--accent);background:none}
@@ -301,13 +302,13 @@ function dial(l,d){
   if(d>0)l.lastDial=new Date().toISOString();
   render();save(l);
 }
-// Under the tags: how long a New lead has waited (day 3 of 11), or how many days a follow-up was missed
+// Extra tag: how long a New lead has waited (day 3 of 11), or Quoted
 const daysIn=l=>l.created?1-dayDiff(ymd(new Date(l.created))):1;
 function lateTag(l){
   if(l.ret||CLOSED.includes(l.stage))return "";
   if(l.stage==="new")return daysIn(l)>1?`<span class="chip missed">Day ${Math.min(daysIn(l),NEW_DAYS)} of ${NEW_DAYS}</span>`:"";
-  const d=l.followUp?dayDiff(l.followUp):0;
-  return d<0?`<span class="chip missed">Missed ${-d} day${d<-1?"s":""}</span>`:"";
+  // Quoted: a Quoted tag next to the follow-up label
+  return l.stage==="quoted"?`<span class="chip quoted">Quoted</span>`:"";
 }
 // New leads still not contacted after NEW_DAYS days move to Not contacted
 const movedIds=new Set(); // so a lead is only moved once, even if two loads overlap
@@ -359,6 +360,8 @@ function move(l,stage){
   l.stage=stage;l.stageSince=new Date().toISOString();
   l.notes=[...(l.notes||[]),{t:l.stageSince,text:"Moved to "+STAGES.find(s=>s[0]===stage)[1]}];
   if(CLOSED.includes(stage))l.followUp="";
+  // Quoted: follow up on the quote starting today (keeps a later date you already set)
+  if(stage==="quoted"&&(!l.followUp||l.followUp<today()))l.followUp=today();
   render();save(l);
   if(stage==="appt"&&!l.appt&&!$("#dlg").open){openLead(l,false);const f=$("#f-appt");if(f){f.focus();toast("Set the appointment date and time")}}
 }
