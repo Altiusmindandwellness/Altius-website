@@ -160,6 +160,25 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 .gate .err{color:var(--accent);font-size:15px;min-height:1.5em;margin:12px 0 0}
 .hide{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 [hidden]{display:none!important}
+/* tap to call / text */
+.talk{display:flex;gap:6px;margin:0 0 8px}
+.talk a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;border-radius:999px;font-size:15px;text-decoration:none;border:1px solid var(--accent);cursor:pointer}
+.talk a.call{background:var(--accent);color:#fff}
+.talk a.text{color:var(--green);border-color:var(--line);background:var(--panel)}
+.reach .talk{margin:0;flex:0 0 auto}.reach .talk a{padding:0 16px;flex:0 0 auto}
+/* call queue */
+#qdlg{width:min(460px,calc(100% - 24px))}
+.qbox{padding:20px 22px 22px}
+.qbox .qpos{font-size:14px;color:var(--muted);margin:0 0 6px}
+.qbox h3{font-size:24px;font-weight:600;color:var(--green);margin:0 0 4px}
+.qbox .qph{font-size:20px;margin:0 0 4px;color:var(--ink)}
+.qbox .qwhat{font-size:14px;color:var(--muted);margin:0 0 14px}
+.qbox .talk a{min-height:52px;font-size:18px}
+.qbox .dials{margin:12px 0}
+.qnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.qnav .pill{flex:1;min-width:0;padding:10px 12px;white-space:nowrap}
+.qtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}.qtop .qpos{margin:0}.qtop h3{margin:0}
+.qdone{font-size:17px;margin:6px 0 14px}
 @media (max-width:600px){.col h2{flex-basis:84px;font-size:15px;padding:4px}.col .card{flex-basis:240px}.grid{grid-template-columns:1fr}.note{margin-left:0}.acts{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -203,6 +222,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
       <button type="button" data-src="referral" aria-pressed="false">Referral</button>
     </div>
     <div class="seg" role="group" aria-label="Follow-up"><button type="button" id="dueBtn" aria-pressed="false">Due today</button><button type="button" id="retBtn" aria-pressed="false">To return</button></div>
+    <button class="pill" type="button" id="queueBtn">📞 Next call</button>
     <div class="seg"><button type="button" id="alertBtn" aria-pressed="false">Turn on new-lead alerts</button></div>
     <p class="note" id="note">Loading your leads…</p>
   </div>
@@ -211,6 +231,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 </div>
 
 <dialog id="dlg"><form method="dialog" id="dform"></form></dialog>
+<dialog id="qdlg" aria-label="Next call"><div class="qbox" id="qbox"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -303,6 +324,58 @@ function dial(l,d){
   if(d>0)l.lastDial=new Date().toISOString();
   render();save(l);
 }
+// Tap to call / text. Calling also adds one dial (after the phone app opens).
+const digits=v=>{const d=String(v||"").replace(/\D/g,"");return d.length===11&&d[0]==="1"?d.slice(1):d};
+const telOk=l=>digits(l.phone).length===10;
+const talkBtns=l=>telOk(l)?`<div class="talk"><a class="call" href="tel:+1${digits(l.phone)}" data-call="1" aria-label="Call ${esc(fmtPhone(l.phone))}">📞 Call</a><a class="text" href="sms:+1${digits(l.phone)}" aria-label="Text ${esc(fmtPhone(l.phone))}">💬 Text</a></div>`:"";
+function callCounted(l,after){setTimeout(()=>{dial(l,1);toast("Dial counted for "+(l.first||"this lead"));after&&after()},400)}
+
+// ---------- Next call: go through today's calls one at a time ----------
+let qIds=[],qPos=0,qOn=false;
+const qLead=()=>leads.find(x=>x.id===qIds[qPos]);
+function startQueue(){
+  // Appointments today first, then Call today (New), then Follow-ups; leads that already have 6 dials today go last
+  const rank=l=>(apptToday(l)?0:l.stage==="new"?1:2)+(dialsToday(l)>=DAILY_DIALS?10:0);
+  const xs=leads.filter(l=>telOk(l)&&(dueToday(l)||apptToday(l))).sort((a,b)=>rank(a)-rank(b)||(a.followUp||"").localeCompare(b.followUp||"")||(a.created<b.created?-1:1));
+  qIds=xs.map(l=>l.id);qPos=0;qOn=true;showQueue();
+}
+function showQueue(){
+  const d=$("#qdlg"),box=$("#qbox");
+  while(qPos<qIds.length&&!qLead())qPos++; // skip deleted leads
+  const l=qLead();
+  if(!l){box.innerHTML=`<div class="qtop"><h3>${qIds.length?"That's everyone":"No calls due"}</h3><button class="ic x" type="button" data-q="close" aria-label="Close">×</button></div>
+    <p class="qdone">${qIds.length?`You've gone through all ${qIds.length} calls for today.`:"Nobody is due for a call today."}</p><div class="qnav"><button class="pill" type="button" data-q="close">Done</button></div>`;}
+  else{
+    const what=[l.quoteType&&l.quoteType+" quote",l.age&&"age "+l.age,l.gender,[l.zip,l.state||zipState(l.zip)].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+    const tag=apptToday(l)?"Appointment today · "+new Date(l.appt).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):l.stage==="new"?"New lead"+(daysIn(l)>1?` · day ${Math.min(daysIn(l),NEW_DAYS)} of ${NEW_DAYS}`:""):"Follow-up · "+(STAGES.find(s=>s[0]===l.stage)||["",""])[1];
+    box.innerHTML=`<div class="qtop"><p class="qpos">Call ${qPos+1} of ${qIds.length} · ${esc(tag)}</p><button class="ic x" type="button" data-q="close" aria-label="Close">×</button></div>
+    <h3>${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</h3>
+    <p class="qph">${esc(fmtPhone(l.phone))}</p>
+    ${what?`<p class="qwhat">${esc(what)}</p>`:""}
+    ${talkBtns(l)}
+    <div id="qDial">${dialCtl(l)}</div>
+    <div class="qnav">
+      ${qPos>0?`<button class="pill ghost" type="button" data-q="back" aria-label="Back to the last call" style="flex:0 0 52px">←</button>`:""}
+      <button class="pill ghost" type="button" data-q="open">I reached them</button>
+      <button class="pill" type="button" data-q="next">${qPos+1<qIds.length?"Next call →":"Finish"}</button>
+    </div>`;
+  }
+  if(!d.open)d.showModal();
+}
+$("#qbox").addEventListener("click",e=>{
+  const l=qLead();
+  if(e.target.closest("[data-call]")&&l){callCounted(l,()=>{const q=$("#qDial");if(q&&qLead()===l)q.innerHTML=dialCtl(l)});return}
+  const dl=e.target.closest("[data-dial]");if(dl&&l){dial(l,Number(dl.dataset.dial));$("#qDial").innerHTML=dialCtl(l);return}
+  const b=e.target.closest("[data-q]");if(!b)return;const a=b.dataset.q;
+  if(a==="close"){qOn=false;$("#qdlg").close()}
+  else if(a==="next"){qPos++;showQueue()}
+  else if(a==="back"){qPos=Math.max(0,qPos-1);showQueue()}
+  else if(a==="open"&&l){$("#qdlg").close();openLead(l,false)}
+});
+$("#qdlg").addEventListener("cancel",()=>{qOn=false});
+// after the lead details close, come back to the queue on the next lead
+$("#dlg").addEventListener("close",()=>{if(qOn&&!$("#qdlg").open){qPos++;showQueue()}});
+
 // Extra tag: how long a New lead has waited (day 3 of 11), or Quoted
 const daysIn=l=>l.created?1-dayDiff(ymd(new Date(l.created))):1;
 function lateTag(l){
@@ -333,7 +406,7 @@ function card(l,i){
     ${rb}${iss}${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
     <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}</div>
     <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${CLOSED.includes(l.stage)||l.ret?"":due}${lateTag(l)}</div>
-    ${dialCtl(l)}
+    ${talkBtns(l)}${dialCtl(l)}
     <div class="crow"><span>Added ${esc(l.created?addedOn(l.created):"–")}</span>
       <button class="ic" type="button" data-mv="-1" aria-label="Move up to ${si>0?STAGES[si-1][1]:""}" title="Move up to ${si>0?STAGES[si-1][1]:""}" ${si<=0?"disabled":""}>↑</button>
       <button class="ic" type="button" data-mv="1" aria-label="Move down to ${si<STAGES.length-1?STAGES[si+1][1]:""}" title="Move down to ${si<STAGES.length-1?STAGES[si+1][1]:""}" ${si>=STAGES.length-1?"disabled":""}>↓</button></div>
@@ -379,7 +452,7 @@ function openLead(l,isNew){
   const name=[l.first,l.last].filter(Boolean).join(" ")||"New lead";
   $("#dform").innerHTML=`<div class="dh"><div><h3>${esc(name)}</h3><p>${esc(SRC[l.source]||"")}${l.created?" · came in "+esc(fmtTime(l.created)):""}</p></div><button class="ic x" type="button" id="close" aria-label="Close">×</button></div>
   <div class="db">
-    ${l.phone?`<div class="reach">Call or text <b>${esc(fmtPhone(l.phone))}</b><button class="pill ghost" type="button" id="copyPh" style="min-height:36px;padding:5px 14px">Copy number</button><span id="dDial">${dialCtl(l)}</span></div>`:`<div class="reach"><span id="dDial">${dialCtl(l)}</span></div>`}
+    ${l.phone?`<div class="reach"><b>${esc(fmtPhone(l.phone))}</b>${talkBtns(l)}<button class="pill ghost" type="button" id="copyPh" style="min-height:36px;padding:5px 14px">Copy number</button><span id="dDial">${dialCtl(l)}</span></div>`:`<div class="reach"><span id="dDial">${dialCtl(l)}</span></div>`}
     ${l.created&&!isNew?`<p class="added">Added to pipeline: <b>${esc(fmtLong(l.created))}</b>${l.lastDial?`<br>Last dialed: <b>${esc(fmtLong(l.lastDial))}</b>`:""}</p>`:""}
     <div class="grid">
       <label>Stage<select id="f-stage">${STAGES.map(([k,n])=>`<option value="${k}" ${k===l.stage?"selected":""}>${n}</option>`).join("")}</select></label>
@@ -409,6 +482,7 @@ function openLead(l,isNew){
   $("#f-state").oninput=e=>{e.target.dataset.typed=1};
   $("#f-zip").oninput=e=>{const st=$("#f-state");if(!st.dataset.typed){const g=zipState(e.target.value);if(g)st.value=g}};
   $("#dDial").onclick=e=>{const b=e.target.closest("[data-dial]");if(!b)return;dial(l,Number(b.dataset.dial));$("#dDial").innerHTML=dialCtl(l)};
+  const tk=$("#dform .talk [data-call]");if(tk)tk.onclick=()=>callCounted(l,()=>{const q=$("#dDial");if(q)q.innerHTML=dialCtl(l)});
   if($("#copyPh"))$("#copyPh").onclick=async()=>{try{await navigator.clipboard.writeText(String(l.phone));toast("Number copied")}catch(e){toast("Copy didn't work: select the number instead")}};
   $("#saveLead").onclick=()=>{
     const v=id=>$("#f-"+id).value.trim();
@@ -473,10 +547,13 @@ $("#pasteBtn").onclick=openPaste;
 $("#q").oninput=e=>{query=e.target.value.trim();render()};
 document.querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{src=b.dataset.src;document.querySelectorAll("[data-src]").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
 $("#dueBtn").onclick=e=>{dueOnly=!dueOnly;e.currentTarget.setAttribute("aria-pressed",dueOnly);render()};
+$("#queueBtn").onclick=startQueue;
 $("#retBtn").onclick=e=>{retOnly=!retOnly;e.currentTarget.setAttribute("aria-pressed",retOnly);render()};
 const board=$("#board");
 board.addEventListener("click",e=>{
   const c=e.target.closest(".card");if(!c)return;const l=leads.find(x=>x.id===c.dataset.id);if(!l)return;
+  if(e.target.closest("[data-call]")){callCounted(l);return}
+  if(e.target.closest(".talk a"))return; // Text: just open messages
   const dl=e.target.closest("[data-dial]");
   if(dl){dial(l,Number(dl.dataset.dial));return}
   if(e.target.closest("[data-sent]")){l.retDone=today();l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:"Returned to vendor"}];render();save(l);toast("Marked as returned");return}
