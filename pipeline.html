@@ -170,6 +170,17 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 .talk a.call{background:var(--accent);color:#fff}
 .talk a.text{color:var(--green);border-color:var(--line);background:var(--panel)}
 .reach .talk{margin:0;flex:0 0 auto}.reach .talk a{padding:0 16px;flex:0 0 auto}
+/* X comment helper */
+#cdlg{width:min(640px,calc(100% - 24px))}
+#cdlg .cl{display:block;font-size:14px;color:var(--muted);margin-bottom:10px}
+#cdlg textarea{display:block;width:100%;min-height:120px;margin-top:4px}
+#cOut{margin-top:14px;display:grid;gap:10px}
+.cmt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.cmt p{margin:0 0 8px;font-size:16px;line-height:1.45;white-space:pre-wrap}
+.cmt .cf{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.cmt .cf .pill{margin-left:auto;min-height:36px;padding:5px 16px}
+.cmt .cf .over{color:#b3261e}
+.cwait{color:var(--muted);font-size:15px}
 /* call queue */
 #qdlg{width:min(460px,calc(100% - 24px))}
 .qbox{padding:20px 22px 22px}
@@ -208,6 +219,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
     <div class="acts">
       <button class="pill ghost" id="checkBtn" type="button">Check Gmail now</button>
       <button class="pill ghost" id="outBtn" type="button">Sign out</button>
+      <button class="pill ghost" id="cmtBtn" type="button">X comments</button>
       <button class="pill ghost" id="pasteBtn" type="button">Paste lead email</button>
       <button class="pill" id="addBtn" type="button">Add lead</button>
     </div>
@@ -235,6 +247,16 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 </div>
 
 <dialog id="dlg"><form method="dialog" id="dform"></form></dialog>
+<dialog id="cdlg" aria-label="X comment helper"><div class="dh"><div><h3>X comment helper</h3><p>Paste a post, get 3 replies, copy one and post it yourself</p></div><button class="ic x" type="button" id="cClose" aria-label="Close">×</button></div>
+<div class="db">
+  <label class="cl">The post you want to reply to<textarea id="cPost" placeholder="Copy the words of the post on X and paste them here"></textarea></label>
+  <div class="grid">
+    <label>Tone<select id="cTone"><option value="">Friendly (default)</option><option>Expert and helpful</option><option>Short and casual</option><option>Encouraging</option><option>Funny but kind</option></select></label>
+    <label>Anything you want to say? (optional)<input id="cNote" type="text" placeholder="e.g. open enrollment ends Jan 15"></label>
+  </div>
+  <div class="row"><button class="pill" type="button" id="cGo">Write 3 comments</button></div>
+  <div id="cOut" aria-live="polite"></div>
+</div></dialog>
 <dialog id="qdlg" aria-label="Next call"><div class="qbox" id="qbox"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
@@ -565,6 +587,22 @@ $("#q").oninput=e=>{query=e.target.value.trim();render()};
 document.querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{src=b.dataset.src;document.querySelectorAll("[data-src]").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
 $("#dueBtn").onclick=e=>{dueOnly=!dueOnly;e.currentTarget.setAttribute("aria-pressed",dueOnly);render()};
 $("#queueBtn").onclick=startQueue;
+// ---------- X comment helper ----------
+$("#cmtBtn").onclick=()=>{$("#cdlg").showModal();$("#cPost").focus()};
+$("#cClose").onclick=()=>$("#cdlg").close();
+$("#cGo").onclick=async()=>{
+  const post=$("#cPost").value.trim(),out=$("#cOut"),b=$("#cGo");
+  if(!post){toast("Paste the post first");$("#cPost").focus();return}
+  if(/^https?:\/\/\S+$/.test(post)){toast("Paste the words of the post, not just the link");return}
+  b.disabled=true;b.textContent="Writing…";out.innerHTML=`<p class="cwait">Writing comments, this takes a few seconds…</p>`;
+  try{
+    const j=await api("suggestComments",{post,tone:$("#cTone").value,note:$("#cNote").value.trim()});
+    out.innerHTML=(j.comments||[]).map((c,i)=>`<div class="cmt"><p>${esc(c)}</p><div class="cf"><span class="${c.length>280?"over":""}">${c.length}/280</span><button class="pill" type="button" data-copy="${i}">Copy</button></div></div>`).join("")||`<p class="cwait">No comments came back. Try again.</p>`;
+    out.querySelectorAll("[data-copy]").forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(j.comments[+x.dataset.copy]);x.textContent="Copied ✓";toast("Copied. Paste it as your reply on X")}catch(e){toast("Copy didn't work: select the text instead")}});
+  }catch(e){
+    out.innerHTML=`<p class="cwait">${e.message==="nokey"?"The comment helper isn't connected to Claude yet. Add your Claude key in Apps Script (Project Settings → Script properties → CLAUDE_KEY).":e.message==="unknown"?"Update the Google code first (paste the new Code.gs and deploy a new version).":"Couldn't write comments: "+esc(e.message)}</p>`;
+  }finally{b.disabled=false;b.textContent="Write 3 comments"}
+};
 $("#retBtn").onclick=e=>{retOnly=!retOnly;e.currentTarget.setAttribute("aria-pressed",retOnly);render()};
 const board=$("#board");
 board.addEventListener("click",e=>{
