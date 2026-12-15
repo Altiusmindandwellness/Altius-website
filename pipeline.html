@@ -236,6 +236,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
       <button type="button" data-src="benepath" aria-pressed="false">Benepath</button>
       <button type="button" data-src="vanilla" aria-pressed="false">Vanilla Soft</button>
       <button type="button" data-src="referral" aria-pressed="false">Referral</button>
+      <button type="button" data-src="jack" aria-pressed="false">Jack</button>
     </div>
     <div class="seg" role="group" aria-label="Follow-up"><button type="button" id="dueBtn" aria-pressed="false">Due today</button><button type="button" id="retBtn" aria-pressed="false">To return</button></div>
     <button class="pill" type="button" id="queueBtn">📞 Next call</button>
@@ -265,7 +266,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 const STAGES=[["new","New","#d4967d"],["contacted","Contacted","#c9a65a"],["appt","Appointment","#8e6c8a"],["quoted","Quoted","#6f9a8d"],["applied","Submitted","#495a58"],["won","Issued","#2e3f3b"],["lost","Not now","#9aa3a1"],["nocontact","Not contacted","#b9b2a8"]];
 // Closed stages: no follow-ups. A New lead with no contact after NEW_DAYS days moves to Not contacted on its own.
 const CLOSED=["won","lost","nocontact"],NEW_DAYS=11;
-const SRC={quote:"Quote form",guide:"Free guide",benepath:"Benepath",vanilla:"Vanilla Soft",referral:"Referral"};
+const SRC={quote:"Quote form",guide:"Free guide",benepath:"Benepath",vanilla:"Vanilla Soft",referral:"Referral",jack:"Jack"};
 const LABELS=["Quote type","First name","Last name","Phone","Age","Email","ZIP code","Number of employees","Estimated annual income","Household size","Ages applying","Came from","Guide","Found the guide on","Agreed to calls and texts","Gender"];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
