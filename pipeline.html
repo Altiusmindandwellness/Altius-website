@@ -190,6 +190,10 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 .orow{padding:10px 12px;border-bottom:1px solid var(--line)}.orow:last-child{border-bottom:0}
 .orow small{display:block;color:var(--muted);font-size:13px}
 #oMsg{font-size:15px;margin:12px 0}#oMsg:empty{display:none}
+#odlg.one .grid label:not(.of),#odlg.one .oall{display:none}
+#odlg .of{grid-column:1/-1}#odlg.one .grid{margin-bottom:14px}
+.osone{display:block;width:100%;min-height:36px;margin:0 0 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink,inherit);font:inherit;font-size:14px;cursor:pointer}
+.osone:hover{border-color:var(--accent)}
 /* call queue */
 #qdlg{width:min(460px,calc(100% - 24px))}
 .qbox{padding:20px 22px 22px}
@@ -268,9 +272,10 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
   <div class="row"><button class="pill" type="button" id="cGo">Write 3 comments</button></div>
   <div id="cOut" aria-live="polite"></div>
 </div></dialog>
-<dialog id="odlg" aria-label="Send to OnlySales"><div class="dh"><div><h3>Send to OnlySales</h3><p>Sending a lead starts your VS workflow for them right away</p></div><button class="ic x" type="button" id="oClose" aria-label="Close">×</button></div>
+<dialog id="odlg" aria-label="Send to OnlySales"><div class="dh"><div><h3>Send to OnlySales</h3><p>The workflow you choose starts for them right away</p></div><button class="ic x" type="button" id="oClose" aria-label="Close">×</button></div>
 <div class="db">
   <div class="grid">
+    <label class="of">Workflow<select id="oFlow"></select></label>
     <label>Source<select id="oSrc"></select></label>
     <label>Stage<select id="oStage"></select></label>
   </div>
@@ -463,7 +468,7 @@ function card(l,i){
     ${nn}${rb}${iss}${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
     <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}</div>
     <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${CLOSED.includes(l.stage)||l.ret?"":due}${lateTag(l)}${l.osSent?`<span class="chip">In OnlySales</span>`:""}</div>
-    ${talkBtns(l)}${dialCtl(l)}
+    ${talkBtns(l)}${oCan(l)?`<button class="osone" type="button" data-os="1">Send to OnlySales</button>`:""}${dialCtl(l)}
     <div class="crow"><span>Added ${esc(l.created?addedOn(l.created):"–")}</span>
       <button class="ic" type="button" data-mv="-1" aria-label="Move up to ${si>0?STAGES[si-1][1]:""}" title="Move up to ${si>0?STAGES[si-1][1]:""}" ${si<=0?"disabled":""}>↑</button>
       <button class="ic" type="button" data-mv="1" aria-label="Move down to ${si<STAGES.length-1?STAGES[si+1][1]:""}" title="Move down to ${si<STAGES.length-1?STAGES[si+1][1]:""}" ${si>=STAGES.length-1?"disabled":""}>↓</button></div>
@@ -611,7 +616,9 @@ $("#dueBtn").onclick=e=>{dueOnly=!dueOnly;e.currentTarget.setAttribute("aria-pre
 $("#queueBtn").onclick=startQueue;
 // ---------- Send to OnlySales ----------
 let oBusy=false;const oPick=new Set();
-const oReady=()=>leads.filter(l=>telOk(l)&&!l.ret&&!l.osSent&&!CLOSED.includes(l.stage));
+let oOne="",oFlows=null; // oOne: the lead whose card button was pressed. oFlows: workflow names, null until loaded
+function oCan(l){return telOk(l)&&!l.ret&&!l.osSent&&!CLOSED.includes(l.stage)}
+const oReady=()=>leads.filter(l=>oCan(l)&&(!oOne||l.id===oOne));
 const oShown=()=>oReady().filter(l=>(!$("#oSrc").value||l.source===$("#oSrc").value)&&(!$("#oStage").value||l.stage===$("#oStage").value));
 function oDraw(){
   const xs=oShown();
@@ -621,38 +628,57 @@ function oDraw(){
 function oCount(){
   const n=oPick.size,xs=oShown(),b=$("#oGo");
   $("#oAll").checked=xs.length>0&&xs.every(l=>oPick.has(l.id));
-  ["#oAll","#oSrc","#oStage"].forEach(x=>$(x).disabled=oBusy);
-  b.disabled=oBusy||!n;b.textContent=oBusy?"Sending…":n?`Send ${n} lead${n===1?"":"s"}`:"Choose leads to send";
+  ["#oAll","#oSrc","#oStage","#oFlow"].forEach(x=>$(x).disabled=oBusy);
+  b.disabled=oBusy||!n||!$("#oFlow").value;b.textContent=oBusy?"Sending…":n&&!$("#oFlow").value?"Choose a workflow":n?`Send ${n} lead${n===1?"":"s"}`:"Choose leads to send";
 }
 const oReset=()=>{oPick.clear();oDraw()}; // a new filter starts a new choice, so nothing hidden gets sent
-$("#osBtn").onclick=()=>{
+const oErr=m=>m==="nourl"?"OnlySales isn't connected yet. Add ONLYSALES_URL in Apps Script (Project Settings → Script properties).":m==="unknown"?"Update the Google code first (paste the new Code.gs and deploy a new version).":m;
+async function oLoadFlows(){
+  const f=$("#oFlow"),was=f.value;
+  f.innerHTML=`<option value="">Loading…</option>`;oCount();
+  let err="";
+  try{oFlows=(await api("onlySalesFlows")).flows||[]}
+  catch(e){oFlows=e.message==="unknown"?["VS"]:[];if(e.message!=="unknown")err=oErr(e.message)} // older Google code only knows VS
+  // With one workflow it's already chosen. With more, you pick
+  f.innerHTML=(oFlows.length===1?"":`<option value="">${oFlows.length?"Choose a workflow":"None set up yet"}</option>`)+oFlows.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  if(oFlows.includes(was))f.value=was;
+  if(!oFlows.length)$("#oMsg").textContent=err||oErr("nourl");
+  oCount();
+}
+function openOnly(id){
   if(!oBusy){
+    oOne=id||"";$("#odlg").classList.toggle("one",!!oOne);
     $("#oSrc").innerHTML=`<option value="">All sources</option>`+Object.entries(SRC).map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
     $("#oStage").innerHTML=`<option value="">All open stages</option>`+STAGES.filter(s=>!CLOSED.includes(s[0])).map(s=>`<option value="${s[0]}">${s[1]}</option>`).join("");
     $("#oMsg").textContent="";oReset();
+    if(oOne){oPick.add(oOne);oDraw()}
+    oLoadFlows();
   }
   $("#odlg").showModal();
-};
+}
+$("#osBtn").onclick=()=>openOnly();
+$("#oFlow").onchange=oCount;
 $("#oClose").onclick=()=>$("#odlg").close();
 $("#oSrc").onchange=$("#oStage").onchange=oReset;
 $("#oAll").onchange=e=>{oShown().forEach(l=>e.target.checked?oPick.add(l.id):oPick.delete(l.id));oDraw()};
 $("#oList").onchange=e=>{e.target.checked?oPick.add(e.target.value):oPick.delete(e.target.value);oCount()};
 $("#oGo").onclick=async()=>{
-  const ids=[...oPick],msg=$("#oMsg");if(oBusy||!ids.length)return;
-  if(!confirm(`Send ${ids.length} lead${ids.length===1?"":"s"} to OnlySales and start the VS workflow now?`))return;
+  const ids=[...oPick],msg=$("#oMsg"),flow=$("#oFlow").value;if(oBusy||!ids.length||!flow)return;
+  if(!confirm(`Send ${ids.length} lead${ids.length===1?"":"s"} to OnlySales and start the ${flow} workflow now?`))return;
   oBusy=true;pending++;oDraw();let ok=0,err="";
   try{
     for(const id of ids){
       msg.textContent=`Sending ${ok+1} of ${ids.length}…`;
-      const j=await api("sendOnlySales",{id}); // stops at the first problem
+      const j=await api("sendOnlySales",{id,flow}); // stops at the first problem
       const l=leads.find(x=>x.id===id);if(l){l.osSent=j.osSent;l.notes=j.notes}
       oPick.delete(id);ok++;
     }
   }catch(e){
-    err=e.message==="nourl"?"OnlySales isn't connected yet. Add ONLYSALES_URL in Apps Script (Project Settings → Script properties).":e.message==="unknown"?"Update the Google code first (paste the new Code.gs and deploy a new version).":e.message;
+    err=oErr(e.message);
   }finally{oBusy=false;pending--}
   msg.textContent=(ok?`${ok} sent to OnlySales. `:"")+(err?"Stopped: "+err:"");
   render();oDraw();
+  if(oOne&&ok&&!err){$("#odlg").close();toast("Sent to OnlySales")}
 };
 // ---------- X comment helper ----------
 $("#cmtBtn").onclick=()=>{$("#cdlg").showModal();$("#cPost").focus()};
@@ -676,6 +702,7 @@ board.addEventListener("click",e=>{
   const c=e.target.closest(".card");if(!c)return;const l=leads.find(x=>x.id===c.dataset.id);if(!l)return;
   if(e.target.closest("[data-call]")){callCounted(l);return}
   if(e.target.closest(".talk a"))return; // Text: just open messages
+  if(e.target.closest("[data-os]")){openOnly(l.id);return}
   const dl=e.target.closest("[data-dial]");
   if(dl){dial(l,Number(dl.dataset.dial));return}
   if(e.target.closest("[data-sent]")){l.retDone=today();l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:"Returned to vendor"}];render();save(l);toast("Marked as returned");return}
