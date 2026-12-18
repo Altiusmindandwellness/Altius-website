@@ -91,10 +91,10 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 .chip.quoted{background:light-dark(#e1eeea,#26403a);color:light-dark(#3f6b5f,#a9d3c6);font-weight:600}
 .chip.missed{background:light-dark(#fbe7e5,#4a2623);color:light-dark(#a3271d,#f7a49c)}
 .col[data-stage=nocontact] .card{opacity:.8}
-/* Quoted row: yellow flashing border */
-.col[data-stage=quoted]{border:3px solid #e8b923;animation:qflash 1.2s steps(1,end) infinite}
+/* Quoted cards: yellow flashing border */
+.col[data-stage=quoted] .card{border:3px solid #e8b923;animation:qflash 1.2s steps(1,end) infinite}
 @keyframes qflash{50%{border-color:transparent;box-shadow:0 0 0 3px rgba(232,185,35,.35)}}
-@media (prefers-reduced-motion:reduce){.col[data-stage=quoted]{animation:none}}
+@media (prefers-reduced-motion:reduce){.col[data-stage=quoted] .card{animation:none}}
 .chip.soon{border:1px solid var(--accent);color:var(--accent);background:none}
 /* "Call today": a black border that runs around the tag */
 @property --run{syntax:"<angle>";inherits:false;initial-value:0deg}
