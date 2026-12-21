@@ -391,9 +391,9 @@ function callCounted(l,after){setTimeout(()=>{dial(l,1);toast("Dial counted for 
 let qIds=[],qPos=0,qOn=false;
 const qLead=()=>leads.find(x=>x.id===qIds[qPos]);
 function startQueue(){
-  // Appointments today first, then Call today (New), then Follow-ups; leads that already have 6 dials today go last
+  // Appointments today first (by time), then Call today (New), then Follow-ups, each newest lead first; leads that already have 6 dials today go last
   const rank=l=>(apptToday(l)?0:l.stage==="new"?1:2)+(dialsToday(l)>=DAILY_DIALS?10:0);
-  const xs=leads.filter(l=>telOk(l)&&(dueToday(l)||apptToday(l))).sort((a,b)=>rank(a)-rank(b)||(a.followUp||"").localeCompare(b.followUp||"")||(a.created<b.created?-1:1));
+  const xs=leads.filter(l=>telOk(l)&&(dueToday(l)||apptToday(l))).sort((a,b)=>rank(a)-rank(b)||(apptToday(a)&&apptToday(b)?(a.appt||"").localeCompare(b.appt||""):0)||(b.created||"").localeCompare(a.created||""));
   qIds=xs.map(l=>l.id);qPos=0;qOn=true;showQueue();
 }
 function showQueue(){
