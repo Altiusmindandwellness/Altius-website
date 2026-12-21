@@ -297,7 +297,7 @@ const STAGES=[["new","New","#d4967d"],["contacted","Contacted","#c9a65a"],["appt
 // Closed stages: no follow-ups. A New lead with no contact after NEW_DAYS days moves to Not contacted on its own.
 const CLOSED=["won","lost","nocontact"],NEW_DAYS=11;
 const SRC={quote:"Quote form",guide:"Free guide",benepath:"Benepath",vanilla:"Vanilla Soft",referral:"Referral",jack:"Jack"};
-const LABELS=["Quote type","First name","Last name","Phone","Age","Email","ZIP code","Number of employees","Estimated annual income","Household size","Ages applying","Came from","Guide","Found the guide on","Agreed to calls and texts","Gender"];
+const LABELS=["Quote type","First name","Last name","Phone","Age","Email","ZIP code","Number of employees","Estimated annual income","Household size","Ages applying","Came from","Guide","Found the guide on","Agreed to calls and texts","Gender","Date of birth","Spouse date of birth","Spouse gender","Most important","Date added"];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -601,6 +601,12 @@ function parseEmail(txt){
   if(guide){l.source="guide";l.foundOn=found}
   if(agreed)l.consent=agreed;
   if(emp)l.notes.push({t:l.created,text:"Employees: "+emp});
+  // Birthdays use the same note wording as Benepath leads, so Send to Ringy / OnlySales can read them
+  const dob=get("Date of birth"),sdob=get("Spouse date of birth"),imp=get("Most important"),added=new Date(get("Date added"));
+  if(!isNaN(added)&&added<=new Date()){added.setHours(12);l.created=l.stageSince=added.toISOString()}
+  if(dob)l.notes.push({t:l.created,text:`Applicant 1: ${l.first||"Primary"}, ${l.gender||""}, DOB ${dob}`});
+  if(sdob)l.notes.push({t:l.created,text:`Applicant 2: Spouse, ${get("Spouse gender")}, DOB ${sdob}`});
+  if(imp)l.notes.push({t:l.created,text:"Most important: "+imp});
   if(came)l.notes.push({t:l.created,text:"Came from: "+came});
   return l;
 }
