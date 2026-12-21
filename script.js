@@ -16,7 +16,7 @@ const blogPosts = [
 // with the reviewer's name as it appears on Google. Delete "placeholder: true" once a line is real.
 // Reviews that did NOT come from Google get source: 'Client review' (otherwise the card says "Google review").
 const reviews = [
-  { name: 'Sinai Eliasi', stars: 5, text: 'Shay and the team at Altius Mind and Wellness Solutions were fantastic! They made finding health insurance for my family easy, explained everything clearly, and found us a plan that fit our needs and budget. You can tell they really care. Highly recommend. Thank you, Shay!' },
+  { name: 'Sinai', stars: 5, text: 'Shay and the team at Altius Mind and Wellness Solutions were fantastic! They made finding health insurance for my family easy, explained everything clearly, and found us a plan that fit our needs and budget. You can tell they really care. Highly recommend. Thank you, Shay!' },
   { name: 'Donnovan', stars: 5, source: 'Client review', text: 'I was looking for coverage for myself and my family. We were overpaying by a lot with my employer plan. When I reached out, Shay found us a great plan and saved me hundreds.' },
   { name: 'Jasmine', stars: 5, source: 'Client review', text: 'Working with AM Solutions was awesome. I was overwhelmed trying to find coverage for my business, but they made the process seamless and easy. Highly recommend.' },
   { name: 'João', stars: 4.5, source: 'Client review', text: 'It took me a while to get an appointment with Shay, but once I did I saw why. She is the best in the business to work with.' },
