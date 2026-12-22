@@ -150,6 +150,8 @@
       ...(calc.size ? { 'Household size': calc.size } : {}),
       ...(calc.ages ? { 'Ages applying': calc.ages } : {}),
       ...(fromCalc ? { 'Came from': '2027 price calculator' } : {}),
+      'Agreed to calls and texts': `Yes, submitted the quote form with the consent wording below on ${new Date().toLocaleString('en-US')}`,
+      'Consent wording': consent.textContent.trim(),
       replyto: data.email,
     };
     try {
