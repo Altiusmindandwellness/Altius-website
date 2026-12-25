@@ -42,7 +42,7 @@
       form.hidden = true;
       document.getElementById('contact-done').hidden = false;
     } catch (err) {
-      error.innerHTML = 'Sorry, something went wrong sending your message. Please try again, or email us at <a href="mailto:Shayhealthadvisor@gmail.com">Shayhealthadvisor@gmail.com</a>.';
+      error.innerHTML = 'Sorry, something went wrong sending your message. Please try again, or email us at <a href="mailto:shay@altiusmindandwellness.com">shay@altiusmindandwellness.com</a>.';
       send.disabled = false;
       send.textContent = 'Send';
     }

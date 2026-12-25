@@ -171,7 +171,7 @@
       document.querySelector('.quote-step-count').hidden = true;
       document.getElementById('quote-done').hidden = false;
     } catch (err) {
-      error.innerHTML = 'Sorry, something went wrong sending your information. Please try again, or email us at <a href="mailto:Shayhealthadvisor@gmail.com">Shayhealthadvisor@gmail.com</a>.';
+      error.innerHTML = 'Sorry, something went wrong sending your information. Please try again, or email us at <a href="mailto:shay@altiusmindandwellness.com">shay@altiusmindandwellness.com</a>.';
       nextBtn.disabled = false;
       nextBtn.textContent = 'Get my quote';
     }
