@@ -578,6 +578,7 @@ function openLead(l,isNew){
     }
     const note=v("note");if(note)l.notes=[...(l.notes||[]),{t:new Date().toISOString(),text:note}];
     if(!l.first&&!l.phone){toast("Add at least a name or phone number");return}
+    if(isNew){const dup=findDup(l);if(dup){d.close();dupStop(dup);return}}
     if(isNew){leads.push(l);if(known)known.add(l.id)}
     let st=v("stage");
     // a new appointment on a New or Contacted lead moves it to the Appointment column
@@ -614,13 +615,23 @@ function parseEmail(txt){
   if(came)l.notes.push({t:l.created,text:"Came from: "+came});
   return l;
 }
+// Duplicates: a new lead with the same phone number (last 10 digits) or email as one already in the pipeline is not added
+function findDup(l){
+  const ph=String(l.phone||"").replace(/\D/g,"").slice(-10),em=String(l.email||"").trim().toLowerCase();
+  return leads.find(x=>x.id!==l.id&&((ph.length===10&&String(x.phone||"").replace(/\D/g,"").slice(-10)===ph)||(em&&String(x.email||"").trim().toLowerCase()===em)));
+}
+function dupStop(x){
+  const st=(STAGES.find(s=>s[0]===x.stage)||[,""])[1];
+  alert(`Not added: ${[x.first,x.last].filter(Boolean).join(" ")||"This lead"} is already in your pipeline${st?" (in "+st+")":""}${x.created?", added "+addedOn(x.created):""}. Opening that lead now.`);
+  openLead(x,false);
+}
 function openPaste(){
   $("#dform").innerHTML=`<div class="dh"><div><h3>Paste a lead email</h3><p>From the “New quote request” or “New guide download” email</p></div><button class="ic x" type="button" id="close" aria-label="Close">×</button></div>
   <div class="db"><p class="hint">Open the email, select all of it, copy, and paste it below. The name, phone and details fill in for you to check.</p>
   <textarea id="paste" style="min-height:180px" placeholder="First name&#10;Maria&#10;Phone&#10;(954) 555-0142…"></textarea>
   <div class="row"><button class="pill" type="button" id="readIt">Read email</button></div></div>`;
   const d=$("#dlg");d.showModal();$("#close").onclick=()=>d.close();
-  $("#readIt").onclick=()=>{const l=parseEmail($("#paste").value);if(!l.first&&!l.phone){toast("Couldn't find a name or phone in that text");return}d.close();openLead(l,true)};
+  $("#readIt").onclick=()=>{const l=parseEmail($("#paste").value);if(!l.first&&!l.phone){toast("Couldn't find a name or phone in that text");return}const dup=findDup(l);if(dup){d.close();dupStop(dup);return}d.close();openLead(l,true)};
 }
 
 // ---------- events ----------
