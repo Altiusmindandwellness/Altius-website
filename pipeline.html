@@ -248,9 +248,9 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 .cvc .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 .cvc .call{background:var(--accent);color:#fff;border-radius:999px;padding:10px 26px;font-size:17px;text-decoration:none;min-height:46px;display:inline-flex;align-items:center}
 .cvc select{min-height:44px;min-width:14em}
-.cvc .cvrg{display:inline-flex;align-items:center;gap:5px;border:1px solid light-dark(#2563eb,#7aa7ff);background:none;color:light-dark(#2563eb,#7aa7ff);border-radius:999px;padding:3px 10px 3px 4px;font-size:13px;font-weight:600;min-height:32px;cursor:pointer}
-.cvc .cvrg i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:light-dark(#2563eb,#7aa7ff);color:light-dark(#fff,#0b1a33);font-style:normal;font-size:12px}
-.cvc .cvrg:disabled{border-color:var(--line);color:var(--muted);background:var(--chip);cursor:default;padding:3px 10px}
+.cvrg{display:inline-flex;align-items:center;gap:5px;border:1px solid light-dark(#2563eb,#7aa7ff);background:none;color:light-dark(#2563eb,#7aa7ff);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;min-height:32px;cursor:pointer}
+.card .cvrg{margin:0 0 8px}
+.cvrg:disabled{border-color:var(--line);color:var(--muted);background:var(--chip);cursor:default;padding:3px 10px}
 .cvempty{color:var(--muted);text-align:center;padding:20px}
 @media (max-width:640px){.cvc{grid-template-columns:1fr}.cvc .btns{justify-content:flex-start}}
 </style>
@@ -537,8 +537,8 @@ function card(l,i){
   return `<article class="card${nn?" has-nn":""}${apptToday(l)?" appt-today":""}${l.ret?" ret":""}${l.retDone?" sent":""}${isBiz(l)?" biz":""}" tabindex="0" draggable="true" data-id="${esc(l.id)}">
     ${nn}${rb}${iss}${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
     <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}</div>
-    <div class="chips">${isBiz(l)?`<span class="chip biz">Business</span>`:""}<span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${CLOSED.includes(l.stage)||l.ret?"":due}${lateTag(l)}${l.osSent?`<span class="chip">In OnlySales</span>`:""}${l.rgSent?`<span class="chip">In Ringy</span>`:""}</div>
-    ${talkBtns(l)}${rCan(l)?`<button class="osone" type="button" data-rg="1">Send to Ringy</button>`:""}${dialCtl(l)}
+    <div class="chips">${isBiz(l)?`<span class="chip biz">Business</span>`:""}<span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${CLOSED.includes(l.stage)||l.ret?"":due}${lateTag(l)}${l.osSent?`<span class="chip">In OnlySales</span>`:""}</div>
+    ${talkBtns(l)}${l.rgSent?`<button class="cvrg" type="button" disabled title="Already sent to Ringy">✓ Ringy</button>`:rCan(l)?`<button class="cvrg" type="button" data-rg="1" title="Send to Ringy">Ringy</button>`:""}${dialCtl(l)}
     <div class="crow"><span>Added ${esc(l.created?addedOn(l.created):"–")}</span>
       <button class="ic" type="button" data-mv="-1" aria-label="Move up to ${si>0?STAGES[si-1][1]:""}" title="Move up to ${si>0?STAGES[si-1][1]:""}" ${si<=0?"disabled":""}>↑</button>
       <button class="ic" type="button" data-mv="1" aria-label="Move down to ${si<STAGES.length-1?STAGES[si+1][1]:""}" title="Move down to ${si<STAGES.length-1?STAGES[si+1][1]:""}" ${si>=STAGES.length-1?"disabled":""}>↓</button></div>
@@ -986,7 +986,7 @@ function cvRender(){
     <div class="who"><div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}<span class="chip">📞 ${+l.dials||0} call${+l.dials===1?"":"s"}</span>${isBiz(l)?`<span class="chip biz">Business</span>`:""}</div>
       <div class="meta">${esc([fmtPhone(l.phone),l.state,l.zip&&"ZIP "+l.zip,l.age&&"Age "+l.age,SRC[l.source]||""].filter(Boolean).join(" · "))}</div>
       ${l.callRes?`<div class="res">✓ ${esc((CV_OUT.find(o=>o[0]===l.callRes)||[,l.callRes])[1])}</div>`:""}</div>
-    <div class="btns"><a class="call" href="tel:+1${digits(l.phone)}" data-cvcall="1" aria-label="Call ${esc(fmtPhone(l.phone))}">📞 Call</a>${l.rgSent?`<button class="cvrg" type="button" disabled title="Sent to Ringy">✓ Ringy</button>`:`<button class="cvrg" type="button" data-cvrg="1" title="Send to Ringy" aria-label="Send ${esc(l.first||"this lead")} to Ringy"><i>R</i>Ringy</button>`}
+    <div class="btns"><a class="call" href="tel:+1${digits(l.phone)}" data-cvcall="1" aria-label="Call ${esc(fmtPhone(l.phone))}">📞 Call</a>${l.rgSent?`<button class="cvrg" type="button" disabled title="Sent to Ringy">✓ Ringy</button>`:`<button class="cvrg" type="button" data-cvrg="1" title="Send to Ringy" aria-label="Send ${esc(l.first||"this lead")} to Ringy">Ringy</button>`}
       <select aria-label="What happened with ${esc(l.first||"this lead")}">${CV_OUT.map(o=>`<option value="${o[0]}" ${(l.callRes||"")===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div></div>`).join("")
     :`<p class="cvempty">No one on your Call list. Upload a CSV above to start.</p>`;
 }
