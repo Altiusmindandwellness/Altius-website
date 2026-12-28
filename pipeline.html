@@ -216,6 +216,40 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 .qdone{font-size:17px;margin:6px 0 14px}
 @media (max-width:600px){.col h2{flex-basis:84px;font-size:15px;padding:4px}.col .card{flex-basis:240px}.grid{grid-template-columns:1fr}.note{margin-left:0}.acts{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+/* ---------- Call list page: uploaded leads to call, kept off the board until you talk to them ---------- */
+.cv{max-width:1100px;margin:0 auto;padding:16px max(4vw,16px) 60px}
+.cvp{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:20px}
+.cvp h2{margin:0 0 4px;font-size:21px;font-weight:600;color:var(--green);display:flex;align-items:center;gap:10px}
+.cvp h2 .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--green);color:var(--bg);font-size:15px}
+.cvp .hint{color:var(--muted);margin:0 0 14px;font-size:15px}
+.cvdrop{border:2px dashed var(--soft);border-radius:14px;padding:24px;text-align:center;background:color-mix(in srgb,var(--soft) 8%,var(--panel))}
+.cvdrop.on{background:color-mix(in srgb,var(--soft) 22%,var(--panel))}
+.cvdrop b{display:block;font-size:18px;margin-bottom:6px}
+.cvdrop .pill.ghost,.cvrow .pill.ghost{color:var(--accent)}
+.cvrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.cvrow select,.cvc select{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 12px}
+.cvsum{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 10px}
+.chip.ok{background:color-mix(in srgb,light-dark(#3a8a55,#7cc795) 18%,var(--panel));color:light-dark(#3a8a55,#7cc795);font-weight:600}
+.chip.bad{background:light-dark(#fbe7e5,#4a2623);color:light-dark(#a3271d,#f7a49c)}
+.cvscroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.cvscroll table{width:100%;border-collapse:collapse;font-size:15px}
+.cvscroll th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.cvscroll td{padding:8px;border-bottom:1px solid var(--line)}
+.cvscroll tr.skip td{color:var(--muted);text-decoration:line-through}.cvscroll tr.skip td:last-child{text-decoration:none}
+.cvprog{display:flex;align-items:center;gap:12px;margin:6px 0 8px;flex-wrap:wrap}
+.cvbar{flex:1 1 200px;height:10px;border-radius:99px;background:var(--chip);overflow:hidden}
+.cvbar i{display:block;height:100%;width:0;background:light-dark(#3a8a55,#7cc795);transition:width .3s}
+.cvc{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}
+.cvc.done .who{opacity:.55}
+.cvc .nm{font-size:18px;font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cvc .nm .chip{font-size:13px;font-weight:600}
+.cvc .meta{color:var(--muted);font-size:14px}
+.cvc .res{font-size:14px;color:light-dark(#3a8a55,#7cc795)}
+.cvc .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.cvc .call{background:var(--accent);color:#fff;border-radius:999px;padding:10px 26px;font-size:17px;text-decoration:none;min-height:46px;display:inline-flex;align-items:center}
+.cvc select{min-height:44px;min-width:14em}
+.cvempty{color:var(--muted);text-align:center;padding:20px}
+@media (max-width:640px){.cvc{grid-template-columns:1fr}.cvc .btns{justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -237,6 +271,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
     <svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="none" stroke="#f4f0e8" stroke-width="4" stroke-dasharray="100 20" transform="rotate(-60 22 22)"/><path d="M9 30 L18 20 L23 25 L28 18 L36 30 Z" fill="#c9d8d2"/></svg>
     <h1>Lead pipeline<small>Website, Benepath, Vanilla Soft and referral leads, from new to issued</small></h1>
     <div class="acts">
+      <button class="pill ghost" id="clBtn" type="button">📋 Call list</button>
       <button class="pill ghost" id="checkBtn" type="button">Check Gmail now</button>
       <button class="pill ghost" id="outBtn" type="button">Sign out</button>
       <button class="pill ghost" id="osBtn" type="button">Send to OnlySales</button>
@@ -266,6 +301,27 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
   </div>
   <div class="board" id="board"></div>
 </main>
+<section class="cv" id="clview" hidden>
+  <div class="cvp">
+    <h2><span class="n">1</span>Upload your leads</h2>
+    <p class="hint">Save the list as a CSV file (in Google Sheets: File → Download → Comma-separated values) and drop it here. Columns like First name, Last name, Phone, Email, State, ZIP and Age are found on their own. Leads you upload stay here, not on your board.</p>
+    <div class="cvdrop" id="cvDrop"><b>Drop a CSV file here</b>or <button class="pill ghost" type="button" id="cvPick">Choose file</button>
+      <input type="file" id="cvFile" accept=".csv,text/csv" hidden></div>
+    <div id="cvCheck" hidden>
+      <div class="cvsum" id="cvSum"></div>
+      <div class="cvscroll"><table><thead><tr><th>Name</th><th>Phone</th><th>State</th><th>ZIP</th><th>Age</th><th>Check</th></tr></thead><tbody id="cvRows"></tbody></table></div>
+      <div class="cvrow"><label>Lead source <select id="cvSrc"></select></label>
+        <button class="pill" type="button" id="cvAdd">Add leads</button>
+        <button class="pill ghost" type="button" id="cvCancel">Cancel</button></div>
+    </div>
+  </div>
+  <div class="cvp">
+    <h2><span class="n">2</span>Call down the list</h2>
+    <p class="hint">Tap Call, then pick what happened. <b>Contacted, move to board</b> asks first, then puts the lead on your board under Contacted. <b>No answer</b>, <b>Left voicemail</b> and <b>Call back later</b> keep it here. <b>Not interested</b> and <b>Wrong number</b> take it off the list (it stays saved, so it can't be uploaded again).</p>
+    <div class="cvprog"><div class="cvbar"><i id="cvBar"></i></div><span id="cvProg"></span></div>
+    <div id="cvCalls"></div>
+  </div>
+</section>
 </div>
 
 <dialog id="dlg"><form method="dialog" id="dform"></form></dialog>
@@ -317,7 +373,8 @@ const fmtLong=iso=>{const d=new Date(iso);return d.toLocaleDateString("en-US",{w
 const since=iso=>{const d=Math.floor((Date.now()-new Date(iso))/864e5);return d<1?"today":d===1?"1 day":d+" days"};
 const fmtPhone=v=>{const d=String(v||"").replace(/\D/g,"").slice(-10);return d.length===10?`(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`:String(v||"")};
 
-let leads=[],src="all",dueOnly=false,retOnly=false,query="",openId=null,dragId=null,pending=0,lastCheck="";
+const isCL=l=>l.stage==="calllist"||l.stage==="calloff"; // Call list leads (see Call list below)
+let cl=[],leads=[],src="all",dueOnly=false,retOnly=false,query="",openId=null,dragId=null,pending=0,lastCheck="";
 // Talk to Code.gs (the Google Sheet) and get a promise back
 // The leads live in the Altius Leads Google Sheet. Its script answers only after the right password.
 const API="https://script.google.com/macros/s/AKfycbw_MscBXufLY4UFpb7_IXfTIr99SXKRIttj3iMTIDRvb3LvWvCOWO0qGCR9cZ9Spiw9/exec";
@@ -618,7 +675,7 @@ function parseEmail(txt){
 // Duplicates: a new lead with the same phone number (last 10 digits) or email as one already in the pipeline is not added
 function findDup(l){
   const ph=String(l.phone||"").replace(/\D/g,"").slice(-10),em=String(l.email||"").trim().toLowerCase();
-  return leads.find(x=>x.id!==l.id&&((ph.length===10&&String(x.phone||"").replace(/\D/g,"").slice(-10)===ph)||(em&&String(x.email||"").trim().toLowerCase()===em)));
+  return [...leads,...cl].find(x=>x.id!==l.id&&((ph.length===10&&String(x.phone||"").replace(/\D/g,"").slice(-10)===ph)||(em&&String(x.email||"").trim().toLowerCase()===em)));
 }
 function dupStop(x){
   const st=(STAGES.find(s=>s[0]===x.stage)||[,""])[1];
@@ -765,8 +822,8 @@ async function load(){
   try{
     const j=await api("getLeads");
     if(pending||$("#dlg").open)return;
-    leads=j.leads;lastCheck=j.lastCheck;autoMove();noteText();render();
-    const ids=new Set(leads.map(l=>l.id));
+    cl=j.leads.filter(isCL);leads=j.leads.filter(l=>!isCL(l));lastCheck=j.lastCheck;autoMove();noteText();render();cvRender();
+    const ids=new Set(j.leads.map(l=>l.id));
     if(known){const added=leads.filter(l=>!known.has(l.id)&&l.stage==="new");if(added.length)alertNew(added)}
     known=ids;
   }catch(e){if(e.message!=="signin")$("#note").textContent="Your leads couldn't be loaded. Check your internet, then reload the page."}
@@ -834,7 +891,7 @@ function signedIn(){
 }
 function signOut(msg){
   if(token)fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"logout",token})}).catch(()=>{});
-  token="";sessionStorage.removeItem("altiusPipeline");leads=[];known=null;clearInterval(timer);clearInterval(gmailTimer);
+  token="";sessionStorage.removeItem("altiusPipeline");leads=[];cl=[];known=null;clearInterval(timer);clearInterval(gmailTimer);
   if($("#dlg").open)$("#dlg").close();
   $("#app").hidden=true;$("#gate").hidden=false;$("#board").innerHTML="";
   $("#signErr").textContent=msg||"";$("#pw").value="";$("#pw").focus();
@@ -855,6 +912,107 @@ $("#signin").onsubmit=async e=>{
 };
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token)load()});
 if(token)signedIn();else $("#pw").focus();
+// ---------- Call list: upload a CSV, call down the list; leads join the board only once contacted ----------
+// Call list leads have stage "calllist" (on the list) or "calloff" (taken off). They live in cl, not leads, so the board, figures, Next call and OnlySales never see them.
+const CV_OUT=[["","Not called yet"],["No answer","No answer"],["Left voicemail","Left voicemail"],["Call back","Call back later"],["Contacted","Contacted, move to board"],["Not interested","Not interested"],["Wrong number","Wrong number"]];
+let cvList=[];
+function cvOpen(on){
+  $("#clview").hidden=!on;document.querySelector("main").hidden=on;
+  $("#clBtn").textContent=on?"← Back to board":"📋 Call list";
+  if(on)cvRender();else render();
+  window.scrollTo(0,0);
+}
+function cvParse(t){const rows=[];let r=[],f="",q=false;t=t.replace(/^﻿/,"");
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c=='"'&&t[i+1]=='"'){f+='"';i++}else if(c=='"')q=false;else f+=c}
+    else if(c=='"')q=true;else if(c==","){r.push(f);f=""}
+    else if(c=="\n"||c=="\r"){if(c=="\r"&&t[i+1]=="\n")i++;r.push(f);f="";if(r.some(x=>x.trim()))rows.push(r);r=[]}
+    else f+=c}
+  r.push(f);if(r.some(x=>x.trim()))rows.push(r);return rows}
+function cvLoad(text){
+  const [h=[],...body]=cvParse(text);
+  const col=re=>h.findIndex(x=>re.test(x.trim()));
+  const c={first:col(/^first|^fname/i),last:col(/^last|^lname|surname/i),full:col(/^(full\s*)?name$/i),phone:col(/phone|cell|mobile|^number$|^tel/i),
+    email:col(/mail/i),state:col(/^state$|^st$/i),zip:col(/zip|postal/i),age:col(/^age$/i),gender:col(/gender|^sex$/i),dob:col(/birth|^dob$/i)};
+  const used=new Set(Object.values(c).filter(i=>i>=0));
+  const g=(r,k)=>c[k]>=0?String(r[c[k]]||"").trim():"";
+  const seen=new Set();
+  cvList=body.map((r,n)=>{
+    let first=g(r,"first"),last=g(r,"last");
+    if(!first&&!last&&c.full>=0){const p=g(r,"full").split(/\s+/);first=p.shift()||"";last=p.join(" ")}
+    const l={...blank(),id:"c"+Date.now().toString(36)+n.toString(36)+Math.random().toString(36).slice(2,5),stage:"calllist",followUp:"",
+      first,last,phone:digits(g(r,"phone")),email:g(r,"email").toLowerCase(),state:g(r,"state").toUpperCase(),zip:g(r,"zip"),age:g(r,"age"),gender:g(r,"gender")};
+    const dob=g(r,"dob");
+    if(!l.age&&dob){const d=new Date(dob);if(!isNaN(d))l.age=String(Math.floor((Date.now()-d)/31557600000))}
+    if(!l.state&&l.zip)l.state=zipState(l.zip)||"";
+    const extra=h.map((name,i)=>!used.has(i)&&String(r[i]||"").trim()?name.trim()+": "+String(r[i]).trim():"").filter(Boolean);
+    if(dob)extra.unshift("Date of birth: "+dob);
+    l.notes=[{t:l.created,text:"Uploaded to the Call list"},...(extra.length?[{t:l.created,text:extra.join(" · ")}]:[])];
+    const ex=findDup(l),st=ex?(isCL(ex)?"Call list":(STAGES.find(s=>s[0]===ex.stage)||[,""])[1]):"";
+    const key=l.phone.length===10?l.phone:l.email;
+    l._why=ex?`Already in pipeline${st?" ("+st+")":""}`:l.phone.length!==10?"No phone number":key&&seen.has(key)?"Listed twice in this file":"";
+    if(key)seen.add(key);
+    return l});
+  const good=cvList.filter(l=>!l._why),dup=cvList.filter(l=>/Already|twice/.test(l._why)).length,nop=cvList.filter(l=>l._why==="No phone number").length;
+  if(c.phone<0)toast("Couldn't find a Phone column in that file");
+  $("#cvSum").innerHTML=`<span class="chip">${cvList.length} rows in the file</span><span class="chip ok">${good.length} new leads to add</span>${dup?`<span class="chip bad">${dup} duplicates skipped</span>`:""}${nop?`<span class="chip bad">${nop} with no phone skipped</span>`:""}`;
+  $("#cvRows").innerHTML=cvList.map(l=>`<tr class="${l._why?"skip":""}"><td>${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</td><td>${esc(fmtPhone(l.phone)||"–")}</td><td>${esc(l.state)}</td><td>${esc(l.zip)}</td><td>${esc(l.age)}</td><td>${l._why?`<span class="chip bad">${esc(l._why)}</span>`:`<span class="chip ok">Will be added</span>`}</td></tr>`).join("");
+  $("#cvAdd").textContent=`Add ${good.length} lead${good.length===1?"":"s"} to the Call list`;$("#cvAdd").disabled=!good.length;
+  $("#cvCheck").hidden=false;
+}
+async function cvAdd(){
+  const src=$("#cvSrc").value,good=cvList.filter(l=>!l._why).map(({_why,...l})=>({...l,source:src}));
+  if(!good.length)return;
+  const b=$("#cvAdd");b.disabled=true;b.textContent="Adding…";pending++;
+  let added=0,skipped=0;
+  try{
+    for(let i=0;i<good.length;i+=150){const j=await api("addLeads",{leads:good.slice(i,i+150)});added+=j.added;skipped+=j.skipped}
+    cvList=[];$("#cvCheck").hidden=true;$("#cvFile").value="";
+    toast(`${added} lead${added===1?"":"s"} added to the Call list${skipped?` (${skipped} already there)`:""}`);
+  }catch(e){if(e.message!=="signin")alert(e.message==="unknown"?"Update the Google code first (paste the new Code.gs and deploy a new version), then try again.":"Not added: "+e.message);b.disabled=false;b.textContent="Try again"}
+  finally{pending--;await load()}
+}
+function cvRender(){
+  if($("#clview").hidden)return;
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#cvCalls select"))return; // don't redraw while you're picking
+  const on=cl.filter(l=>l.stage==="calllist").sort((a,b)=>(a.created||"").localeCompare(b.created||"")||a.id.localeCompare(b.id));
+  const marked=on.filter(l=>l.callRes&&l.callRes!=="Call back").length;
+  $("#cvBar").style.width=(on.length?marked/on.length*100:0)+"%";
+  $("#cvProg").textContent=on.length?`${marked} of ${on.length} called · ${on.length-marked} left`:"";
+  $("#cvCalls").innerHTML=on.length?on.map(l=>`<div class="cvc${l.callRes&&l.callRes!=="Call back"?" done":""}" data-id="${esc(l.id)}">
+    <div class="who"><div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}<span class="chip">📞 ${+l.dials||0} call${+l.dials===1?"":"s"}</span>${isBiz(l)?`<span class="chip biz">Business</span>`:""}</div>
+      <div class="meta">${esc([fmtPhone(l.phone),l.state,l.zip&&"ZIP "+l.zip,l.age&&"Age "+l.age,SRC[l.source]||""].filter(Boolean).join(" · "))}</div>
+      ${l.callRes?`<div class="res">✓ ${esc((CV_OUT.find(o=>o[0]===l.callRes)||[,l.callRes])[1])}</div>`:""}</div>
+    <div class="btns"><a class="call" href="tel:+1${digits(l.phone)}" data-cvcall="1" aria-label="Call ${esc(fmtPhone(l.phone))}">📞 Call</a>
+      <select aria-label="What happened with ${esc(l.first||"this lead")}">${CV_OUT.map(o=>`<option value="${o[0]}" ${(l.callRes||"")===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div></div>`).join("")
+    :`<p class="cvempty">No one on your Call list. Upload a CSV above to start.</p>`;
+}
+function cvPick(l,v,sel){
+  const nm=[l.first,l.last].filter(Boolean).join(" ")||"this lead",now=new Date().toISOString();
+  if(v==="Contacted"){
+    if(!confirm(`Move ${nm} to your board under Contacted?`)){sel.value=l.callRes||"";return}
+    sel.blur();
+    l.callRes=v;l.notes=[...(l.notes||[]),{t:now,text:"Call list: contacted"}];
+    cl=cl.filter(x=>x.id!==l.id);l.stage="new";l.followUp=ymd(new Date(Date.now()+864e5));leads.push(l);if(known)known.add(l.id);
+    move(l,"contacted");toast(`${nm} is on your board under Contacted`);cvRender();return}
+  if(v==="Not interested"||v==="Wrong number"){
+    if(!confirm(`Take ${nm} off the Call list? They stay saved, so they can't be uploaded again.`)){sel.value=l.callRes||"";return}
+    l.stage="calloff";l.stageSince=now}
+  l.callRes=v;
+  if(v)l.notes=[...(l.notes||[]),{t:now,text:"Call list: "+(CV_OUT.find(o=>o[0]===v)||[,v])[1].toLowerCase()}];
+  sel.blur();save(l);cvRender();
+}
+$("#clBtn").onclick=()=>cvOpen($("#clview").hidden);
+$("#cvSrc").innerHTML=Object.entries(SRC).map(([k,n])=>`<option value="${k}" ${k==="jack"?"selected":""}>${n}</option>`).join("");
+$("#cvPick").onclick=()=>$("#cvFile").click();
+$("#cvFile").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(cvLoad)};
+{const dz=$("#cvDrop");dz.ondragover=e=>{e.preventDefault();dz.classList.add("on")};dz.ondragleave=()=>dz.classList.remove("on");
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");const f=e.dataTransfer.files[0];if(f)f.text().then(cvLoad)}}
+$("#cvAdd").onclick=cvAdd;
+$("#cvCancel").onclick=()=>{cvList=[];$("#cvCheck").hidden=true;$("#cvFile").value=""};
+$("#cvCalls").onclick=e=>{const a=e.target.closest("[data-cvcall]");if(!a)return;const l=cl.find(x=>x.id===a.closest(".cvc").dataset.id);if(l)callCounted(l,cvRender)};
+$("#cvCalls").onchange=e=>{const s=e.target.closest("select");if(!s)return;const l=cl.find(x=>x.id===s.closest(".cvc").dataset.id);if(l)cvPick(l,s.value,s)};
+
 }
 </script>
 </body>
