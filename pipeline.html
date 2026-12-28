@@ -96,6 +96,9 @@ main{padding:16px max(4vw,16px) 40px;max-width:calc(1500px + 8vw);margin:0 auto}
 @keyframes qflash{50%{border-color:transparent;box-shadow:0 0 0 3px rgba(232,185,35,.35)}}
 @media (prefers-reduced-motion:reduce){.col[data-stage=quoted] .card{animation:none}}
 .chip.soon{border:1px solid var(--accent);color:var(--accent);background:none}
+/* Business leads (quote type "Business"): blue border and a blue Business tag */
+.card.biz{border:2px solid light-dark(#2563eb,#7aa7ff)}
+.chip.biz{background:light-dark(#2563eb,#7aa7ff);color:light-dark(#fff,#0b1a33);font-weight:600}
 /* "Call today": a black border that runs around the tag */
 @property --run{syntax:"<angle>";inherits:false;initial-value:0deg}
 .chip.today{border:2px solid transparent;padding:0 8px;
@@ -457,6 +460,7 @@ function autoMove(){
     l.notes=[...(l.notes||[]),{t:l.stageSince,text:"Moved to Not contacted: no contact after "+NEW_DAYS+" days"}];save(l);
   });
 }
+const isBiz=l=>/business|group/i.test(l.quoteType||"");
 function card(l,i){
   const t=today(),d=l.followUp?dayDiff(l.followUp):null;
   const due=d===null?"":d<=0?(l.stage==="new"?`<span class="chip due today ${dialsToday(l)>=DAILY_DIALS?"done":""}">Call today</span>`:`<span class="chip due today fu ${dialsToday(l)>=DAILY_DIALS?"done":""}">Follow-up</span>`):d<=2?`<span class="chip soon">${fmtDay(l.followUp)}</span>`:`<span class="chip">${fmtDay(l.followUp)}</span>`;
@@ -470,10 +474,10 @@ function card(l,i){
   const rb=l.ret?(l.retDone?`<div class="ret-bar">Returned ${esc(fmtDay(l.retDone))} · ${esc(l.ret)}</div>`:`<div class="ret-bar">Return · ${esc(l.ret)}<button type="button" data-sent="1">Mark returned</button></div>`):"";
   // Not now: date to reach out again, top right
   const nn=l.stage==="lost"&&!l.ret?`<span class="nn-tag${l.followUp?"":" none"}" title="Reach out again">${l.followUp?"Reach out "+esc(new Date(parseDay(l.followUp)).toLocaleDateString("en-US",{month:"short",day:"numeric"})):"No date"}</span>`:"";
-  return `<article class="card${nn?" has-nn":""}${apptToday(l)?" appt-today":""}${l.ret?" ret":""}${l.retDone?" sent":""}" tabindex="0" draggable="true" data-id="${esc(l.id)}">
+  return `<article class="card${nn?" has-nn":""}${apptToday(l)?" appt-today":""}${l.ret?" ret":""}${l.retDone?" sent":""}${isBiz(l)?" biz":""}" tabindex="0" draggable="true" data-id="${esc(l.id)}">
     ${nn}${rb}${iss}${ap}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}</div>
     <div class="meta">${esc(fmtPhone(l.phone))}<br>${esc(what)}</div>
-    <div class="chips"><span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${CLOSED.includes(l.stage)||l.ret?"":due}${lateTag(l)}${l.osSent?`<span class="chip">In OnlySales</span>`:""}${l.rgSent?`<span class="chip">In Ringy</span>`:""}</div>
+    <div class="chips">${isBiz(l)?`<span class="chip biz">Business</span>`:""}<span class="chip src-${esc(l.source)}">${esc(SRC[l.source]||"Other")}</span>${CLOSED.includes(l.stage)||l.ret?"":due}${lateTag(l)}${l.osSent?`<span class="chip">In OnlySales</span>`:""}${l.rgSent?`<span class="chip">In Ringy</span>`:""}</div>
     ${talkBtns(l)}${oCan(l)?`<button class="osone" type="button" data-os="1">Send to OnlySales</button>`:""}${rCan(l)?`<button class="osone" type="button" data-rg="1">Send to Ringy</button>`:""}${dialCtl(l)}
     <div class="crow"><span>Added ${esc(l.created?addedOn(l.created):"–")}</span>
       <button class="ic" type="button" data-mv="-1" aria-label="Move up to ${si>0?STAGES[si-1][1]:""}" title="Move up to ${si>0?STAGES[si-1][1]:""}" ${si<=0?"disabled":""}>↑</button>
@@ -534,7 +538,7 @@ function openLead(l,isNew){
       ${field("first","First name",l.first)}${field("last","Last name",l.last)}
       ${field("phone","Phone",fmtPhone(l.phone),"tel")}${field("email","Email",l.email,"email")}
       <label>Source<select id="f-source">${Object.entries(SRC).map(([k,n])=>`<option value="${k}" ${k===l.source?"selected":""}>${n}</option>`).join("")}</select></label>
-      ${field("quoteType","Quote type",l.quoteType)}
+      <label>Quote type<input id="f-quoteType" type="text" list="qtypes" value="${esc(l.quoteType||"")}"><datalist id="qtypes"><option>Individual</option><option>Family</option><option>Business</option></datalist></label>
       ${field("zip","ZIP code",l.zip)}${field("state","State",l.state||zipState(l.zip))}
       ${field("age","Age",l.age)}<label>Gender<select id="f-gender"><option value="">–</option>${["Female","Male"].map(g=>`<option ${g===l.gender?"selected":""}>${g}</option>`).join("")}${l.gender&&!["Female","Male"].includes(l.gender)?`<option selected>${esc(l.gender)}</option>`:""}</select></label>
       ${field("household","Household size",l.household)}${field("income","Household income",l.income)}
