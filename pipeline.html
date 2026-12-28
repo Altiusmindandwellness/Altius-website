@@ -249,7 +249,7 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 .cvc .call{background:var(--accent);color:#fff;border-radius:999px;padding:10px 26px;font-size:17px;text-decoration:none;min-height:46px;display:inline-flex;align-items:center}
 .cvc select{min-height:44px;min-width:14em}
 .cvrg{display:inline-flex;align-items:center;gap:5px;border:1px solid light-dark(#2563eb,#7aa7ff);background:none;color:light-dark(#2563eb,#7aa7ff);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;min-height:32px;cursor:pointer}
-.card .cvrg{margin:0 0 8px}
+.card .cvrg{display:flex;width:fit-content;margin:0 auto 8px}
 .cvrg:disabled{border-color:var(--line);color:var(--muted);background:var(--chip);cursor:default;padding:3px 10px}
 .cvempty{color:var(--muted);text-align:center;padding:20px}
 @media (max-width:640px){.cvc{grid-template-columns:1fr}.cvc .btns{justify-content:flex-start}}
@@ -704,7 +704,7 @@ $("#queueBtn").onclick=startQueue;
 // ---------- Send to OnlySales ----------
 let oBusy=false;const oPick=new Set();
 let oOne="",oFlows=null; // oOne: the lead whose card button was pressed. oFlows: workflow names, null until loaded
-function rCan(l){return telOk(l)&&!l.ret&&!l.rgSent&&!CLOSED.includes(l.stage)}
+function rCan(l){return telOk(l)&&!l.ret&&!l.rgSent&&l.stage!=="won"} // every column but Issued, including Not now and Not contacted
 async function sendRingy(l,b){
   const name=[l.first,l.last].filter(Boolean).join(" ")||"this lead";
   if(!confirm(`Send ${name} to Ringy?`))return;
