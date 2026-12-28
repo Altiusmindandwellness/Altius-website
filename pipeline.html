@@ -248,6 +248,9 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 .cvc .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 .cvc .call{background:var(--accent);color:#fff;border-radius:999px;padding:10px 26px;font-size:17px;text-decoration:none;min-height:46px;display:inline-flex;align-items:center}
 .cvc select{min-height:44px;min-width:14em}
+.cvc .cvrg{display:inline-flex;align-items:center;gap:5px;border:1px solid light-dark(#2563eb,#7aa7ff);background:none;color:light-dark(#2563eb,#7aa7ff);border-radius:999px;padding:3px 10px 3px 4px;font-size:13px;font-weight:600;min-height:32px;cursor:pointer}
+.cvc .cvrg i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:light-dark(#2563eb,#7aa7ff);color:light-dark(#fff,#0b1a33);font-style:normal;font-size:12px}
+.cvc .cvrg:disabled{border-color:var(--line);color:var(--muted);background:var(--chip);cursor:default;padding:3px 10px}
 .cvempty{color:var(--muted);text-align:center;padding:20px}
 @media (max-width:640px){.cvc{grid-template-columns:1fr}.cvc .btns{justify-content:flex-start}}
 </style>
@@ -983,7 +986,7 @@ function cvRender(){
     <div class="who"><div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}<span class="chip">📞 ${+l.dials||0} call${+l.dials===1?"":"s"}</span>${isBiz(l)?`<span class="chip biz">Business</span>`:""}</div>
       <div class="meta">${esc([fmtPhone(l.phone),l.state,l.zip&&"ZIP "+l.zip,l.age&&"Age "+l.age,SRC[l.source]||""].filter(Boolean).join(" · "))}</div>
       ${l.callRes?`<div class="res">✓ ${esc((CV_OUT.find(o=>o[0]===l.callRes)||[,l.callRes])[1])}</div>`:""}</div>
-    <div class="btns"><a class="call" href="tel:+1${digits(l.phone)}" data-cvcall="1" aria-label="Call ${esc(fmtPhone(l.phone))}">📞 Call</a>
+    <div class="btns"><a class="call" href="tel:+1${digits(l.phone)}" data-cvcall="1" aria-label="Call ${esc(fmtPhone(l.phone))}">📞 Call</a>${l.rgSent?`<button class="cvrg" type="button" disabled title="Sent to Ringy">✓ Ringy</button>`:`<button class="cvrg" type="button" data-cvrg="1" title="Send to Ringy" aria-label="Send ${esc(l.first||"this lead")} to Ringy"><i>R</i>Ringy</button>`}
       <select aria-label="What happened with ${esc(l.first||"this lead")}">${CV_OUT.map(o=>`<option value="${o[0]}" ${(l.callRes||"")===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div></div>`).join("")
     :`<p class="cvempty">No one on your Call list. Upload a CSV above to start.</p>`;
 }
@@ -1010,7 +1013,7 @@ $("#cvFile").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(cvLoad)};
 dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");const f=e.dataTransfer.files[0];if(f)f.text().then(cvLoad)}}
 $("#cvAdd").onclick=cvAdd;
 $("#cvCancel").onclick=()=>{cvList=[];$("#cvCheck").hidden=true;$("#cvFile").value=""};
-$("#cvCalls").onclick=e=>{const a=e.target.closest("[data-cvcall]");if(!a)return;const l=cl.find(x=>x.id===a.closest(".cvc").dataset.id);if(l)callCounted(l,cvRender)};
+$("#cvCalls").onclick=e=>{const rg=e.target.closest("[data-cvrg]");if(rg){const l=cl.find(x=>x.id===rg.closest(".cvc").dataset.id);if(l&&!rg.disabled)sendRingy(l,rg).then(cvRender);return}const a=e.target.closest("[data-cvcall]");if(!a)return;const l=cl.find(x=>x.id===a.closest(".cvc").dataset.id);if(l)callCounted(l,cvRender)};
 $("#cvCalls").onchange=e=>{const s=e.target.closest("select");if(!s)return;const l=cl.find(x=>x.id===s.closest(".cvc").dataset.id);if(l)cvPick(l,s.value,s)};
 
 }
