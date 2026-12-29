@@ -241,6 +241,11 @@ h4{font-size:17px;color:var(--green);margin:18px 0 4px;font-weight:600}
 .cvbar i{display:block;height:100%;width:0;background:light-dark(#3a8a55,#7cc795);transition:width .3s}
 .cvc{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}
 .cvc.done .who{opacity:.55}
+@property --cvA{syntax:"<angle>";inherits:false;initial-value:0deg}
+.cvc.here{border:3px solid transparent;border-radius:14px;padding:14px 12px;margin:6px 0;background:linear-gradient(var(--panel),var(--panel)) padding-box,conic-gradient(from var(--cvA),var(--accent),#2563eb,#f5b301,var(--accent)) border-box;animation:cvRun 2.5s linear infinite}
+@keyframes cvRun{to{--cvA:360deg}}
+.cvc .herelbl{font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+@media (prefers-reduced-motion:reduce){.cvc.here{animation:none}}
 .cvc .nm{font-size:18px;font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .cvc .nm .chip{font-size:13px;font-weight:600}
 .cvc .meta{color:var(--muted);font-size:14px}
@@ -919,11 +924,14 @@ if(token)signedIn();else $("#pw").focus();
 // Call list leads have stage "calllist" (on the list) or "calloff" (taken off). They live in cl, not leads, so the board, figures, Next call and OnlySales never see them.
 const CV_OUT=[["","Not called yet"],["No answer","No answer"],["Left voicemail","Left voicemail"],["Call back","Call back later"],["Contacted","Contacted, move to board"],["Not interested","Not interested"],["Wrong number","Wrong number"]];
 let cvList=[];
+const cvHere=()=>{try{return localStorage.getItem("cvHere")||""}catch(e){return ""}}; // the last person you tapped Call on, kept so you don't lose your place
+function cvSetHere(id){try{localStorage.setItem("cvHere",id)}catch(e){}}
 function cvOpen(on){
   $("#clview").hidden=!on;document.querySelector("main").hidden=on;
   $("#clBtn").textContent=on?"← Back to board":"📋 Call list";
   if(on)cvRender();else render();
   window.scrollTo(0,0);
+  const h=on&&document.querySelector("#cvCalls .cvc.here");if(h)h.scrollIntoView({block:"center"});
 }
 function cvParse(t){const rows=[];let r=[],f="",q=false;t=t.replace(/^﻿/,"");
   for(let i=0;i<t.length;i++){const c=t[i];
@@ -982,8 +990,8 @@ function cvRender(){
   const marked=on.filter(l=>l.callRes&&l.callRes!=="Call back").length;
   $("#cvBar").style.width=(on.length?marked/on.length*100:0)+"%";
   $("#cvProg").textContent=on.length?`${marked} of ${on.length} called · ${on.length-marked} left`:"";
-  $("#cvCalls").innerHTML=on.length?on.map(l=>`<div class="cvc${l.callRes&&l.callRes!=="Call back"?" done":""}" data-id="${esc(l.id)}">
-    <div class="who"><div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}<span class="chip">📞 ${+l.dials||0} call${+l.dials===1?"":"s"}</span>${isBiz(l)?`<span class="chip biz">Business</span>`:""}</div>
+  $("#cvCalls").innerHTML=on.length?on.map(l=>`<div class="cvc${l.callRes&&l.callRes!=="Call back"?" done":""}${l.id===cvHere()?" here":""}" data-id="${esc(l.id)}">
+    <div class="who">${l.id===cvHere()?`<div class="herelbl">📍 You're here</div>`:""}<div class="nm">${esc([l.first,l.last].filter(Boolean).join(" ")||"No name")}<span class="chip">📞 ${+l.dials||0} call${+l.dials===1?"":"s"}</span>${isBiz(l)?`<span class="chip biz">Business</span>`:""}</div>
       <div class="meta">${esc([fmtPhone(l.phone),l.state,l.zip&&"ZIP "+l.zip,l.age&&"Age "+l.age,SRC[l.source]||""].filter(Boolean).join(" · "))}</div>
       ${l.callRes?`<div class="res">✓ ${esc((CV_OUT.find(o=>o[0]===l.callRes)||[,l.callRes])[1])}</div>`:""}</div>
     <div class="btns"><a class="call" href="tel:+1${digits(l.phone)}" data-cvcall="1" aria-label="Call ${esc(fmtPhone(l.phone))}">📞 Call</a>${l.rgSent?`<button class="cvrg" type="button" disabled title="Sent to Ringy">✓ Ringy</button>`:`<button class="cvrg" type="button" data-cvrg="1" title="Send to Ringy" aria-label="Send ${esc(l.first||"this lead")} to Ringy">Ringy</button>`}
@@ -1013,7 +1021,7 @@ $("#cvFile").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(cvLoad)};
 dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");const f=e.dataTransfer.files[0];if(f)f.text().then(cvLoad)}}
 $("#cvAdd").onclick=cvAdd;
 $("#cvCancel").onclick=()=>{cvList=[];$("#cvCheck").hidden=true;$("#cvFile").value=""};
-$("#cvCalls").onclick=e=>{const rg=e.target.closest("[data-cvrg]");if(rg){const l=cl.find(x=>x.id===rg.closest(".cvc").dataset.id);if(l&&!rg.disabled)sendRingy(l,rg).then(cvRender);return}const a=e.target.closest("[data-cvcall]");if(!a)return;const l=cl.find(x=>x.id===a.closest(".cvc").dataset.id);if(l)callCounted(l,cvRender)};
+$("#cvCalls").onclick=e=>{const rg=e.target.closest("[data-cvrg]");if(rg){const l=cl.find(x=>x.id===rg.closest(".cvc").dataset.id);if(l&&!rg.disabled)sendRingy(l,rg).then(cvRender);return}const a=e.target.closest("[data-cvcall]");if(!a)return;const l=cl.find(x=>x.id===a.closest(".cvc").dataset.id);if(l){cvSetHere(l.id);document.querySelectorAll("#cvCalls .cvc.here").forEach(x=>x.classList.remove("here"));a.closest(".cvc").classList.add("here");callCounted(l,cvRender)}};
 $("#cvCalls").onchange=e=>{const s=e.target.closest("select");if(!s)return;const l=cl.find(x=>x.id===s.closest(".cvc").dataset.id);if(l)cvPick(l,s.value,s)};
 
 }
